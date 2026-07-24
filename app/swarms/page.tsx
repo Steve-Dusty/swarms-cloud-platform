@@ -1,9 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
 import { SearchBar } from '@/components/ui/SearchBar';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { apiFetch } from '@/lib/api/client-fetch';
+import { pageBreadcrumbJsonLd } from '@/lib/seo';
+import { swarmHref } from '@/lib/swarms/catalog';
 import {
   Network,
   Loader2,
@@ -251,6 +255,7 @@ export default function SwarmsPage() {
 
   return (
     <div className="page-wrapper">
+      <JsonLd data={pageBreadcrumbJsonLd('Swarm Types', '/swarms')} />
       <Navbar />
 
       <main className="page-main px-4 sm:px-6 lg:px-8 py-6 lg:py-8 box-border">
@@ -361,7 +366,10 @@ function SwarmCard({
   const Icon = meta.icon;
 
   return (
-    <div className="rounded-lg border border-border bg-card p-4 flex flex-col gap-3 transition-colors hover:border-border-strong">
+    <Link
+      href={swarmHref(typeId)}
+      className="rounded-lg border border-border bg-card p-4 flex flex-col gap-3 transition-colors hover:border-border-strong hover:bg-muted/40"
+    >
       <div className="flex items-start justify-between gap-2 min-w-0">
         <div className="flex items-start gap-2 min-w-0">
           <div className="w-8 h-8 rounded-md bg-subtle border border-border flex items-center justify-center flex-shrink-0">
@@ -378,7 +386,11 @@ function SwarmCard({
         </div>
         <button
           type="button"
-          onClick={() => onCopy(typeId)}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onCopy(typeId);
+          }}
           className="inline-flex items-center justify-center w-7 h-7 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex-shrink-0"
           aria-label="Copy swarm type"
           title="Copy swarm type"
@@ -404,6 +416,6 @@ function SwarmCard({
           {CATEGORY_LABEL[meta.category]}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }
