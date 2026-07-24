@@ -25,6 +25,23 @@ test.describe('Live upstream — read endpoints', () => {
     expect(body.swarm_types).toContain('SequentialWorkflow');
   });
 
+  test('GET /api/swarms works via the SWARMS_API_KEY env fallback', async ({
+    request,
+  }) => {
+    // Issue #91: without Supabase configured, the server falls back to
+    // SWARMS_API_KEY so contributors load real data on the pages. Sends NO
+    // x-api-key header to exercise the env path specifically.
+    test.skip(
+      Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+      'the env fallback only applies when Supabase is not configured'
+    );
+    const res = await request.get('/api/swarms');
+    expect(res.ok()).toBe(true);
+    const body = await res.json();
+    expect(Array.isArray(body.swarm_types)).toBe(true);
+    expect(body.swarm_types).toContain('SequentialWorkflow');
+  });
+
   test('GET /api/models returns models', async ({ request }) => {
     const res = await request.get('/api/models', { headers: headers() });
     expect(res.ok()).toBe(true);

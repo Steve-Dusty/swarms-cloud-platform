@@ -3,6 +3,7 @@ import { type SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { AUTO_CREATED_KEY_NAME } from '@/lib/api/api-key-constants';
+import { headers } from 'next/headers';
 
 export function generateApiKey(): string {
   // Matches the swarms.world key format: "sk-" + 64 hex chars.
@@ -80,14 +81,37 @@ export async function ensureApiKeyForUser(
 }
 
 /**
- * Resolve the Swarms API key for the current request: the signed-in user's
- * own key from `swarms_cloud_api_keys`, auto-created on first use if missing.
+ * Local-development API key fallback, consulted only when Supabase is not
+ * configured (a single-tenant context with no accounts to keep separate).
+ * Prefers an explicit `x-api-key` request header, then `SWARMS_API_KEY` from
+ * the environment. Never consulted when Supabase is configured, so multi-tenant
+ * deployments keep resolving a per-user key.
+ */
+async function localDevApiKey(): Promise<string | null> {
+  try {
+    const headerKey = (await headers()).get('x-api-key')?.trim();
+    if (headerKey) return headerKey;
+  } catch {
+    // headers() throws outside a request scope; fall back to the env var.
+  }
+  const envKey = process.env.SWARMS_API_KEY?.trim();
+  return envKey ? envKey : null;
+}
+
+/**
+ * Resolve the Swarms API key for the current request.
  *
- * Returns null when there is no authenticated user — there is no environment
- * fallback, because a shared key would let one account see another account's
- * upstream data. The key is also never sourced from a request header — that
- * would let a signed-in user impersonate another user's key by spoofing
- * `x-api-key`.
+ * With Supabase configured (multi-tenant, e.g. production): the signed-in
+ * user's own key from `swarms_cloud_api_keys`, auto-created on first use.
+ * Returns null when there is no authenticated user, and the key is never
+ * sourced from the environment or a request header — a shared key, or a
+ * spoofable `x-api-key`, would let one account use another account's key.
+ *
+ * Without Supabase configured (local development / self-host): there are no
+ * accounts to keep separate, so fall back to a developer-supplied key — an
+ * `x-api-key` header, then a `SWARMS_API_KEY` from the environment — so
+ * contributors can load real data on the pages without setting up Supabase
+ * (issue #91). See `localDevApiKey`.
  */
 export async function resolveApiKey(): Promise<string | null> {
   const hasSupabaseEnv = Boolean(
@@ -96,10 +120,17 @@ export async function resolveApiKey(): Promise<string | null> {
   );
 
   if (!hasSupabaseEnv) {
-    console.warn('[resolveApiKey] supabase env vars missing', {
-      hasUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
-      hasAnonKey: Boolean(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
-    });
+    // Single-tenant context (no Supabase = no user accounts to keep keys
+    // separate between). Honor a developer-supplied key so the pages can load
+    // real data locally without Supabase auth (issue #91).
+    const devKey = await localDevApiKey();
+    if (devKey) return devKey;
+
+    console.warn(
+      '[resolveApiKey] Supabase is not configured and no local key was found. ' +
+        'Set SWARMS_API_KEY in .env.local (or send an x-api-key header) to load ' +
+        'data locally without Supabase.',
+    );
     return null;
   }
 

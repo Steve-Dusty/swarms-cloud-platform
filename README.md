@@ -99,9 +99,9 @@ pnpm install
 ## Environment
 
 Create `.env` at the project root and populate the variables you need.
-None are strictly required at boot — the app will prompt for an API key on
-first load if `SWARMS_API_KEY` is unset — but production deployments should
-configure all of the relevant ones.
+None are strictly required at boot — locally you can set just `SWARMS_API_KEY`
+to load real data on the pages without Supabase — but production deployments
+should configure all of the relevant ones.
 
 ```dotenv
 # Required at runtime if you want a default key (otherwise the user supplies it)
@@ -129,9 +129,11 @@ pnpm dev
 
 The dev server boots on [http://localhost:3000](http://localhost:3000).
 
-If `SWARMS_API_KEY` is unset, the `ApiKeyGate` component prompts for a key on
-first load and persists it to local storage. The key is sent on every request
-to `/api/*` via the `x-api-key` header.
+The pages fetch data server-side through `/api/*`. Locally — with Supabase not
+configured — set `SWARMS_API_KEY` in `.env.local` (or send an `x-api-key`
+header) and the catalog pages load real data without signing in. Once Supabase
+is configured, each signed-in user's own key is used instead, and the local
+fallback is ignored.
 
 
 ## API integration
