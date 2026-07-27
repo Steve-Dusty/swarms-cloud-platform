@@ -16,7 +16,7 @@ export async function GET() {
   }
 
   const stripe = getStripe();
-  if (!stripe || !user.email) {
+  if (!stripe || !user.email || !user.email_confirmed_at) {
     return NextResponse.json({ configured: Boolean(stripe), subscriptions: [], payments: [] });
   }
 

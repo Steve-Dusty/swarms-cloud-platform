@@ -21,8 +21,13 @@ export function ExecutionCard({ execution, agentName }: ExecutionCardProps) {
       return str
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     };
+
+    const isSafeHref = (url: string) =>
+      /^(?:https?:|mailto:|[/#?])/i.test(url.trim());
 
     // Split into lines for processing
     const lines = html.split('\n');
@@ -37,7 +42,7 @@ export function ExecutionCard({ execution, agentName }: ExecutionCardProps) {
       if (line.trim().startsWith('```')) {
         if (inCodeBlock) {
           // End code block
-          processed.push(`<pre class="bg-muted border border-border rounded p-3 my-3 overflow-x-auto"><code class="text-xs font-mono text-success whitespace-pre">${codeBlock.join('\n')}</code></pre>`);
+          processed.push(`<pre class="bg-muted border border-border rounded p-3 my-3 overflow-x-auto"><code class="text-xs font-mono text-success whitespace-pre">${escapeHtml(codeBlock.join('\n'))}</code></pre>`);
           codeBlock = [];
           inCodeBlock = false;
         } else {
@@ -87,7 +92,13 @@ export function ExecutionCard({ execution, agentName }: ExecutionCardProps) {
       processedLine = processedLine.replace(/`([^`]+)`/g, '<code class="bg-muted border border-border rounded px-1.5 py-0.5 text-xs font-mono text-success">$1</code>');
 
       // Links
-      processedLine = processedLine.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-accent hover:underline" target="_blank" rel="noopener noreferrer">$1</a>');
+      processedLine = processedLine.replace(
+        /\[([^\]]+)\]\(([^)]+)\)/g,
+        (_match, label: string, href: string) =>
+          isSafeHref(href)
+            ? `<a href="${href}" class="text-accent hover:underline" target="_blank" rel="noopener noreferrer">${label}</a>`
+            : label,
+      );
 
       processed.push(processedLine);
     }

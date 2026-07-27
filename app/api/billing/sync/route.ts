@@ -29,9 +29,9 @@ export async function POST() {
     );
   }
 
-  if (!user.email) {
+  if (!user.email || !user.email_confirmed_at) {
     return NextResponse.json(
-      { error: 'Your account has no email to match a Stripe customer.' },
+      { error: 'Your account needs a confirmed email to match a Stripe customer.' },
       { status: 400 }
     );
   }
