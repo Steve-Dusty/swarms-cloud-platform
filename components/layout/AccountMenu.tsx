@@ -7,6 +7,7 @@ import {
   User,
   Settings as SettingsIcon,
   BookOpen,
+  LogIn,
   LogOut,
   Loader2,
   ExternalLink,
@@ -14,7 +15,16 @@ import {
 import { signOutAction } from '@/lib/auth/actions';
 import { clearUserScopedStorage } from '@/lib/auth/client-storage';
 
-export function AccountMenu() {
+/**
+ * `isAuthenticated` is `null` until the session resolves. Treat unknown as
+ * signed in — the account menu is correct on every gated page, and swapping it
+ * in late would flash "Sign in" at users who are already signed in.
+ */
+export function AccountMenu({
+  isAuthenticated = null,
+}: {
+  isAuthenticated?: boolean | null;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [isSigningOut, startSignOut] = useTransition();
@@ -47,6 +57,18 @@ export function AccountMenu() {
   };
 
   const isOnSettings = pathname === '/settings';
+
+  if (isAuthenticated === false) {
+    return (
+      <Link
+        href="/login"
+        className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-sm border border-border bg-card text-xs text-foreground hover:bg-muted hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <LogIn className="w-3.5 h-3.5 text-muted-foreground" />
+        <span>Sign in</span>
+      </Link>
+    );
+  }
 
   return (
     <div ref={containerRef} className="relative">

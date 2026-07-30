@@ -4,6 +4,13 @@
 
 export type PlanId = 'pro' | 'premium';
 
+/**
+ * Free credit granted to a new user on sign-up, in USD. Lives here rather than
+ * in `credits.ts` because that module is `server-only` and the public pricing
+ * page advertises this number.
+ */
+export const SIGNUP_FREE_CREDIT = 5;
+
 export interface PlanMeta {
   id: PlanId;
   label: string;

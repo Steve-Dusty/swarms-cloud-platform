@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   const next = safeNext(searchParams.get('next'));
 
   if (code) {
-    const supabase = await createClient();
+    const supabase = await createClient({ writable: true });
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
       if (data.user) {

@@ -8,6 +8,7 @@ import { useUIStore } from '@/lib/store/ui-store';
 import { useAgentStore } from '@/lib/store/agent-store';
 import { useRecentApps } from '@/lib/hooks/useRecentApps';
 import { useIsHydrated } from '@/lib/hooks/useIsHydrated';
+import { useAuthUser } from '@/lib/hooks/useAuthUser';
 import { CreditBalance } from '@/components/dashboard/CreditBalance';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { NavSearch } from './NavSearch';
@@ -50,6 +51,9 @@ export function Navbar() {
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const agentsFromStore = useAgentStore((state) => state.agents);
   const hydrated = useIsHydrated();
+  // /pricing renders this navbar for signed-out visitors, so the account area
+  // and the credit badge have to hold back until the session is known.
+  const { isAuthenticated } = useAuthUser();
   // Empty on the server and on the very first client render to prevent
   // hydration mismatches; populated by localStorage after mount.
   const agents = hydrated ? agentsFromStore : [];
@@ -167,9 +171,9 @@ export function Navbar() {
               <Activity className="w-3.5 h-3.5" />
               <span>Status</span>
             </a>
-            <CreditBalance />
+            {isAuthenticated === true && <CreditBalance />}
             <ThemeSwitcher compact />
-            <AccountMenu />
+            <AccountMenu isAuthenticated={isAuthenticated} />
           </div>
         </div>
       </div>

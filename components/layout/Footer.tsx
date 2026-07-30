@@ -29,6 +29,12 @@ export function Footer() {
           >
             Learn More
           </Link>
+          <Link
+            href="/pricing"
+            className="hover:text-foreground transition-colors whitespace-nowrap"
+          >
+            Pricing
+          </Link>
           <a
             href="https://docs.swarms.ai"
             target="_blank"
