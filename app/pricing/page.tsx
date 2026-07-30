@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
+import { useAuthUser } from '@/lib/hooks/useAuthUser';
+import { PLANS, SIGNUP_FREE_CREDIT } from '@/lib/billing/plans';
 import {
+  ArrowRight,
   Calculator,
+  Check,
   Coins,
   Moon,
   Sparkles,
@@ -44,6 +49,9 @@ const ENDPOINTS: { id: Endpoint; label: string; agentCostApplies: boolean }[] = 
 ];
 
 export default function PricingCalculatorPage() {
+  // This page is public (see PUBLIC_PATH_PREFIXES in lib/supabase/middleware),
+  // so the plan CTAs have to work for visitors with no account.
+  const { isAuthenticated } = useAuthUser();
   const [endpoint, setEndpoint] = useState<Endpoint>('swarm');
   const [inputTokens, setInputTokens] = useState<number>(10_000);
   const [outputTokens, setOutputTokens] = useState<number>(2_000);
@@ -113,14 +121,28 @@ export default function PricingCalculatorPage() {
       <main className="page-main px-4 sm:px-6 lg:px-8 py-6 lg:py-8 box-border">
         <div className="max-w-7xl mx-auto w-full">
           <div className="flex flex-col gap-1 mb-6">
-            <p className="text-xs text-muted-foreground">Tools</p>
+            <p className="text-xs text-muted-foreground">Pricing</p>
             <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
-              Pricing calculator
+              Plans and pricing
             </h1>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Estimate Swarms API costs by tokens, agents, and tool usage. Pricing
-              uses the unified rate of ${PRICING.inputPer1M.toFixed(2)} / 1M input and $
-              {PRICING.outputPer1M.toFixed(2)} / 1M output tokens.
+              Usage is billed by token at a unified rate of $
+              {PRICING.inputPer1M.toFixed(2)} / 1M input and $
+              {PRICING.outputPer1M.toFixed(2)} / 1M output, on every model. Pick
+              a plan for rate limits and premium endpoints, then estimate your
+              spend with the calculator below.
+            </p>
+          </div>
+
+          <PlanCards isAuthenticated={isAuthenticated} />
+
+          <div className="flex flex-col gap-1 mb-6">
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Estimate your usage
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-2xl">
+              Token cost applies on every plan. Add agents and tool calls to see
+              what a real workload costs per request.
             </p>
           </div>
 
@@ -384,6 +406,94 @@ export default function PricingCalculatorPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+/**
+ * Plan tiers, rendered from the same `PLANS` catalog the settings page bills
+ * against, so the public price never drifts from the one users are charged.
+ *
+ * `isAuthenticated` is `null` until the session resolves. Unlike the account
+ * menu, this page defaults unknown to *signed out*: it is prerendered as
+ * static HTML, so the signed-out copy is what crawlers index and what an
+ * anonymous visitor sees on first paint. A signed-in visitor sees it swap once
+ * the session resolves, which is a cookie read rather than a round trip.
+ */
+function PlanCards({ isAuthenticated }: { isAuthenticated: boolean | null }) {
+  const signedOut = isAuthenticated !== true;
+  const ctaHref = signedOut ? '/signup' : '/settings';
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <section className="rounded-lg border border-border bg-card p-5 flex flex-col">
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">
+          Free
+        </h2>
+        <p className="text-xs text-muted-foreground mt-1">
+          For trying things out.
+        </p>
+        <div className="mt-4 mb-4">
+          <span className="text-3xl font-semibold tabular-nums text-foreground">
+            $0
+          </span>
+        </div>
+        <ul className="flex flex-col gap-2 text-sm text-foreground flex-1">
+          <PlanFeature>
+            ${SIGNUP_FREE_CREDIT.toFixed(2)} in free credit on sign-up
+          </PlanFeature>
+          <PlanFeature>Pay-as-you-go token pricing</PlanFeature>
+          <PlanFeature>Full model and swarm catalog</PlanFeature>
+        </ul>
+        <Link
+          href={signedOut ? '/signup' : '/'}
+          className="mt-5 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm text-foreground hover:bg-muted hover:border-border-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          {signedOut ? 'Create an account' : 'Go to console'}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </section>
+
+      {PLANS.map((plan) => (
+        <section
+          key={plan.id}
+          className="rounded-lg border border-border bg-card p-5 flex flex-col"
+        >
+          <h2 className="text-sm font-semibold tracking-tight text-foreground">
+            {plan.label}
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1">{plan.blurb}</p>
+          <div className="mt-4 mb-4">
+            <span className="text-3xl font-semibold tabular-nums text-foreground">
+              {plan.priceLabel}
+            </span>
+            <span className="text-sm text-muted-foreground">
+              {plan.interval}
+            </span>
+          </div>
+          <ul className="flex flex-col gap-2 text-sm text-foreground flex-1">
+            {plan.features.map((feature) => (
+              <PlanFeature key={feature}>{feature}</PlanFeature>
+            ))}
+          </ul>
+          <Link
+            href={ctaHref}
+            className="mt-5 inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border-strong bg-muted text-sm font-medium text-foreground hover:bg-card transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            {signedOut ? `Sign up for ${plan.label}` : `Upgrade to ${plan.label}`}
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function PlanFeature({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-2">
+      <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+      <span>{children}</span>
+    </li>
   );
 }
 

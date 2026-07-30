@@ -1,8 +1,8 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { SIGNUP_FREE_CREDIT } from './plans';
 
-/** Free credit granted to a new user on sign-up, in USD. */
-export const SIGNUP_FREE_CREDIT = 5;
+export { SIGNUP_FREE_CREDIT };
 
 /**
  * Grant the one-time sign-up free credit to a user. Idempotent: uses

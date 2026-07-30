@@ -57,7 +57,7 @@ export async function signInWithPasswordAction(
     return { ok: false, error: 'Email and password are required.' };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient({ writable: true });
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
@@ -78,7 +78,7 @@ export async function signUpWithPasswordAction(
     return { ok: false, error: 'Email and password are required.' };
   }
 
-  const supabase = await createClient();
+  const supabase = await createClient({ writable: true });
   const origin = getSiteOrigin((await headers()).get('origin'));
 
   const { data, error } = await supabase.auth.signUp({
@@ -108,7 +108,7 @@ export async function signInWithMagicLinkAction(
   const email = String(formData.get('email') ?? '').trim();
   if (!email) return { ok: false, error: 'Email is required.' };
 
-  const supabase = await createClient();
+  const supabase = await createClient({ writable: true });
   const origin = getSiteOrigin((await headers()).get('origin'));
 
   const { error } = await supabase.auth.signInWithOtp({
@@ -128,7 +128,7 @@ export async function signInWithMagicLinkAction(
 export async function signInWithOAuthAction(
   provider: Provider,
 ): Promise<AuthResult> {
-  const supabase = await createClient();
+  const supabase = await createClient({ writable: true });
   const origin = getSiteOrigin((await headers()).get('origin'));
 
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -144,8 +144,11 @@ export async function signInWithOAuthAction(
 }
 
 export async function signOutAction(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  const supabase = await createClient({ writable: true });
+  // Scope to this device. The default ('global') revokes every refresh token
+  // on the account, which would sign the user out of their other browsers and
+  // phone too — not what the menu item promises.
+  await supabase.auth.signOut({ scope: 'local' });
   revalidatePath('/', 'layout');
   redirect('/login');
 }
