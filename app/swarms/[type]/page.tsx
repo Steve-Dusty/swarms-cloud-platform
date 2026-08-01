@@ -3,24 +3,31 @@ import { notFound } from 'next/navigation';
 import { buildMetadata, breadcrumbJsonLd, SITE } from '@/lib/seo';
 import { JsonLd } from '@/components/seo/JsonLd';
 import {
-  ALL_SWARM_TYPES,
-  getSwarmArchitecture,
+  getSwarmTypes,
+  getSwarmType,
+  getRelatedSwarmTypes,
+} from '@/lib/swarms/server-catalog';
+import {
   swarmHref,
   swarmSeoTitle,
   swarmSeoDescription,
   swarmKeywords,
   buildSwarmFaqs,
-  CATEGORY_LABEL,
-} from '@/lib/swarms/catalog';
+  categoryLabel,
+} from '@/lib/swarms/types';
 import { SwarmDetailClient } from './SwarmDetailClient';
 
-// All 17 architectures are known at build time, so pre-render every page.
-export const dynamicParams = false;
+// Pages are prerendered from the live swarm-type list. `dynamicParams` stays on
+// so a type added to the API after this build still renders (and an unknown one
+// still 404s via notFound below) instead of needing a redeploy.
+export const dynamicParams = true;
+export const revalidate = 36000;
 
 type Params = { type: string };
 
-export function generateStaticParams(): Params[] {
-  return ALL_SWARM_TYPES.map((type) => ({ type }));
+export async function generateStaticParams(): Promise<Params[]> {
+  const entries = await getSwarmTypes();
+  return entries.map((entry) => ({ type: entry.swarm_type }));
 }
 
 export async function generateMetadata({
@@ -29,8 +36,8 @@ export async function generateMetadata({
   params: Promise<Params>;
 }): Promise<Metadata> {
   const { type } = await params;
-  const architecture = getSwarmArchitecture(type);
-  if (!architecture) {
+  const meta = await getSwarmType(type);
+  if (!meta) {
     return buildMetadata({
       title: 'Swarm Architecture',
       description: 'Multi-agent swarm architecture on the Swarms API.',
@@ -40,10 +47,10 @@ export async function generateMetadata({
   }
   // No ogImage override: buildMetadata falls back to the site-wide card.
   return buildMetadata({
-    title: swarmSeoTitle(type),
-    description: swarmSeoDescription(type),
+    title: swarmSeoTitle(meta),
+    description: swarmSeoDescription(meta),
     path: swarmHref(type),
-    keywords: swarmKeywords(type),
+    keywords: swarmKeywords(meta),
   });
 }
 
@@ -53,12 +60,13 @@ export default async function SwarmDetailPage({
   params: Promise<Params>;
 }) {
   const { type } = await params;
-  const architecture = getSwarmArchitecture(type);
-  if (!architecture) notFound();
+  const meta = await getSwarmType(type);
+  if (!meta) notFound();
 
+  const related = await getRelatedSwarmTypes(meta);
   const path = swarmHref(type);
   const url = `${SITE.url}${path}`;
-  const faqs = buildSwarmFaqs(type);
+  const faqs = buildSwarmFaqs(meta);
 
   const faqJsonLd = {
     '@context': 'https://schema.org',
@@ -73,8 +81,8 @@ export default async function SwarmDetailPage({
   const howToJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'HowTo',
-    name: `Run ${architecture.label} with the Swarms API`,
-    description: `Use the ${architecture.label} multi-agent architecture on the Swarms API, from getting an API key to running a swarm.`,
+    name: `Run ${meta.name} with the Swarms API`,
+    description: `Use the ${meta.name} multi-agent architecture on the Swarms API, from getting an API key to running a swarm.`,
     step: [
       {
         '@type': 'HowToStep',
@@ -97,7 +105,7 @@ export default async function SwarmDetailPage({
       {
         '@type': 'HowToStep',
         position: 4,
-        name: `Run a ${architecture.label} swarm`,
+        name: `Run a ${meta.name} swarm`,
         text: `POST to https://api.swarms.world/v1/swarm/completions with swarm_type set to "${type}", a task, and your agents.`,
       },
     ],
@@ -106,14 +114,14 @@ export default async function SwarmDetailPage({
   const softwareJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: `${architecture.label} — Swarms API`,
+    name: `${meta.name} — Swarms API`,
     alternateName: type,
     applicationCategory: 'DeveloperApplication',
     applicationSubCategory: 'Multi-Agent Architecture',
     operatingSystem: 'Web',
     url,
-    description: architecture.description,
-    keywords: `${CATEGORY_LABEL[architecture.category]}, multi-agent, swarm_type ${type}`,
+    description: meta.description,
+    keywords: `${categoryLabel(meta.category)}, multi-agent, swarm_type ${type}`,
     provider: {
       '@type': 'Organization',
       name: SITE.name,
@@ -123,7 +131,7 @@ export default async function SwarmDetailPage({
     potentialAction: {
       '@type': 'UseAction',
       target: `${SITE.url}/playground?swarm_type=${encodeURIComponent(type)}`,
-      name: `Try ${architecture.label} in the Swarms Playground`,
+      name: `Try ${meta.name} in the Swarms Playground`,
     },
   };
 
@@ -133,13 +141,13 @@ export default async function SwarmDetailPage({
         data={breadcrumbJsonLd([
           { name: 'Home', path: '/' },
           { name: 'Swarm Types', path: '/swarms' },
-          { name: architecture.label, path },
+          { name: meta.name, path },
         ])}
       />
       <JsonLd data={faqJsonLd} />
       <JsonLd data={howToJsonLd} />
       <JsonLd data={softwareJsonLd} />
-      <SwarmDetailClient type={type} />
+      <SwarmDetailClient meta={meta} related={related} />
     </>
   );
 }
