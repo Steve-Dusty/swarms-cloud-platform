@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import type { DashboardLogEntry } from '@/lib/api/log-normalize';
+import type { SwarmLogEntry } from '@/lib/hooks/useSwarmLogs';
 import type { AgentConfig } from '@/types/agent';
 import { Bot, CheckCircle2, XCircle } from 'lucide-react';
 
@@ -15,7 +15,7 @@ type RecentAgent = {
 };
 
 interface RecentAgentsCardProps {
-  logs: DashboardLogEntry[];
+  logs: SwarmLogEntry[];
   configs: AgentConfig[];
   isLoading?: boolean;
 }
