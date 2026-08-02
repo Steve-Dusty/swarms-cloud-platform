@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { jsonErrorFromUnknown } from '@/lib/api/errors';
+import { invalidateApiKeyCache } from '@/lib/api/server-api-key';
 
 const NO_STORE = 'private, no-store';
 
@@ -57,6 +58,10 @@ export async function DELETE(
       .eq('user_id', user.id);
 
     if (updateError) throw updateError;
+
+    // The deleted key may be the cached one; forcing a re-resolve also lets
+    // `ensureApiKeyForUser` auto-create a replacement if this was the last.
+    invalidateApiKeyCache(user.id);
 
     return NextResponse.json(
       { success: true },

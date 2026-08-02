@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import SwarmsAPIClient from '@/lib/api/swarms-client';
-import { resolveApiKey } from '@/lib/api/server-api-key';
-import { createClient } from '@/lib/supabase/server';
+import { resolveApiAuth } from '@/lib/api/server-api-key';
 import { jsonErrorFromUnknown } from '@/lib/api/errors';
 
 const NO_STORE = 'private, no-store';
@@ -12,8 +11,8 @@ const cache = new Map<string, CacheEntry>();
 
 export async function GET(request: NextRequest) {
   try {
-    const apiKey = await resolveApiKey();
-    if (!apiKey) {
+    const auth = await resolveApiAuth();
+    if (!auth) {
       return NextResponse.json(
         {
           error:
@@ -23,11 +22,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const cacheKey = user?.id ?? `_env_${apiKey.slice(-8)}`;
+    const { apiKey, cacheKey } = auth;
 
     const force = request.nextUrl.searchParams.get('refresh') === '1';
     const now = Date.now();
