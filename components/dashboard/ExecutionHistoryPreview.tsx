@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import type { SwarmLogEntry } from '@/lib/hooks/useSwarmLogs';
+import type { DashboardLogEntry } from '@/lib/api/log-normalize';
 import {
   CheckCircle2,
   XCircle,
@@ -13,7 +13,7 @@ import {
 const PREVIEW_LIMIT = 6;
 
 interface ExecutionHistoryPreviewProps {
-  logs: SwarmLogEntry[];
+  logs: DashboardLogEntry[];
   isLoading?: boolean;
 }
 

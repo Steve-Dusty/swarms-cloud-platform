@@ -9,11 +9,7 @@ import { RecentAppsCard } from '@/components/dashboard/RecentAppsCard';
 import { RecentAgentsCard } from '@/components/dashboard/RecentAgentsCard';
 import { PremiumUpgradeCard } from '@/components/dashboard/PremiumUpgradeCard';
 import { ExecutionHistoryPreview } from '@/components/dashboard/ExecutionHistoryPreview';
-import { useRateLimits } from '@/lib/hooks/useRateLimits';
-import { useAgentConfigsList } from '@/lib/hooks/useAgentConfigsList';
-import { useSwarmLogs } from '@/lib/hooks/useSwarmLogs';
-import { useCredits } from '@/lib/hooks/useCredits';
-import { useMetricsSummary } from '@/lib/hooks/useMetricsSummary';
+import { useDashboard } from '@/lib/hooks/useDashboard';
 import {
   Users,
   XCircle,
@@ -27,27 +23,34 @@ import {
 } from 'lucide-react';
 
 export default function DashboardPage() {
-  const { rateLimits, isLoading, error, refetch } = useRateLimits();
-  const { configs, refetch: refetchConfigs } = useAgentConfigsList();
-  const { logs, refetch: refetchLogs } = useSwarmLogs();
-  const { credits, refetch: refetchCredits } = useCredits();
-  const { summary, refetch: refetchSummary } = useMetricsSummary();
+  const {
+    rateLimits,
+    configs,
+    logs,
+    logCount,
+    credits,
+    summary,
+    errors,
+    error,
+    isLoading,
+    refetch,
+  } = useDashboard();
+
+  // A request-level failure (auth, network) means no section loaded; otherwise
+  // report the rate-limit section's own error, which is what this block renders.
+  const rateLimitsError = error ?? errors.rateLimits;
 
   const metrics = useMemo(() => {
     return {
       totalAgents: configs.length,
       // True lifetime count from /v1/metrics/summary (accurate past the
       // 1,000-row log cap); fall back to the log count until it loads.
-      totalCompletions: summary?.total_completion_calls ?? logs.length,
+      totalCompletions: summary?.total_completion_calls ?? logCount ?? 0,
     };
-  }, [configs, logs, summary]);
+  }, [configs, logCount, summary]);
 
   const handleRefresh = () => {
     refetch();
-    refetchConfigs();
-    refetchLogs();
-    refetchCredits();
-    refetchSummary();
   };
 
   return (
@@ -189,10 +192,10 @@ export default function DashboardPage() {
                 <Loader2 className="w-5 h-5 animate-spin mx-auto mb-3 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">Loading rate limits…</p>
               </div>
-            ) : error ? (
+            ) : rateLimitsError ? (
               <div className="rounded-lg border border-border bg-card p-10 text-center">
                 <XCircle className="w-5 h-5 mx-auto mb-3 text-danger" />
-                <p className="text-sm text-foreground mb-2">{error}</p>
+                <p className="text-sm text-foreground mb-2">{rateLimitsError}</p>
                 <button
                   type="button"
                   onClick={refetch}
