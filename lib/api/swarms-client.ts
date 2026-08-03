@@ -281,15 +281,6 @@ export class SwarmsAPIClient {
     status?: boolean;
     timestamp?: string;
     swarm_types?: string[];
-    swarm_types_metadata?: Array<{
-      swarm_type: string;
-      name: string;
-      description: string;
-      category: string;
-      best_for: string[];
-      parameters: string[];
-      documentation_url?: string | null;
-    }>;
   }> {
     try {
       const response = await fetch(`${this.baseURL}/v1/swarms/available`, {
