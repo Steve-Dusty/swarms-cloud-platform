@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ExternalLink, Loader2, RefreshCw, Wifi, WifiOff } from 'lucide-react';
+import { ExternalLink, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 
 // `status.swarms.world` currently 404s; this is the host the rest of the app
 // already links to. One constant so switching domains is a one-line change.
@@ -15,14 +15,15 @@ const PROBE_PATH = '/manifest.webmanifest';
 const PROBE_TIMEOUT_MS = 8_000;
 
 type State =
-  | { kind: 'idle' }
   | { kind: 'checking' }
   | { kind: 'stable'; latencyMs: number }
   | { kind: 'offline' }
   | { kind: 'unreachable'; reason: string };
 
 export function ConnectionStatus() {
-  const [state, setState] = useState<State>({ kind: 'idle' });
+  // Starts in `checking`: the probe fires on mount, so an idle label would
+  // only ever flash before being replaced.
+  const [state, setState] = useState<State>({ kind: 'checking' });
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef(true);
@@ -73,22 +74,29 @@ export function ConnectionStatus() {
     }
   }, []);
 
+  // Verify on load rather than waiting for a click, so the footer always shows
+  // the real state. The footer lives in the root layout, so this runs once per
+  // full page load, not on every client-side navigation.
+  useEffect(() => {
+    void check();
+  }, [check]);
+
   // Browser-level connectivity changes are free to observe, so reflect them
   // without anyone having to press the button.
   useEffect(() => {
     const goOffline = () => setState({ kind: 'offline' });
-    const goIdle = () =>
-      setState((s) => (s.kind === 'offline' ? { kind: 'idle' } : s));
+    // Coming back online, re-verify rather than dropping to an unknown state:
+    // the browser reporting a network says nothing about reaching us.
+    const goOnline = () => void check();
 
     window.addEventListener('offline', goOffline);
-    window.addEventListener('online', goIdle);
-    if (navigator.onLine === false) setState({ kind: 'offline' });
+    window.addEventListener('online', goOnline);
 
     return () => {
       window.removeEventListener('offline', goOffline);
-      window.removeEventListener('online', goIdle);
+      window.removeEventListener('online', goOnline);
     };
-  }, []);
+  }, [check]);
 
   useEffect(() => {
     if (!open) return;
@@ -176,13 +184,6 @@ function pillAppearance(state: State): {
   className: string;
 } {
   switch (state.kind) {
-    case 'checking':
-      return {
-        label: 'Checking connection',
-        icon: <Loader2 className="w-2.5 h-2.5 animate-spin" />,
-        className:
-          'border-border bg-card text-muted-foreground hover:bg-muted',
-      };
     case 'stable':
       return {
         label: 'Connection is stable',
@@ -205,18 +206,15 @@ function pillAppearance(state: State): {
       };
     default:
       return {
-        label: 'Check connection',
-        icon: <Wifi className="w-2.5 h-2.5" />,
-        className:
-          'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted hover:border-border-strong',
+        label: 'Checking connection',
+        icon: <Loader2 className="w-2.5 h-2.5 animate-spin" />,
+        className: 'border-border bg-card text-muted-foreground hover:bg-muted',
       };
   }
 }
 
 function detailTitle(state: State): string {
   switch (state.kind) {
-    case 'checking':
-      return 'Testing your connection…';
     case 'stable':
       return 'Connection is stable';
     case 'offline':
@@ -224,14 +222,12 @@ function detailTitle(state: State): string {
     case 'unreachable':
       return "Couldn't reach Swarms Cloud";
     default:
-      return 'Check your connection';
+      return 'Testing your connection…';
   }
 }
 
 function detailBody(state: State): string {
   switch (state.kind) {
-    case 'checking':
-      return 'Sending a request to Swarms Cloud.';
     case 'stable':
       // Deliberately not an error: the check passed, so the only useful next
       // step is pointing at the service status page.
@@ -241,7 +237,7 @@ function detailBody(state: State): string {
     case 'unreachable':
       return `Your device is online, but ${state.reason} This is usually a network restriction such as a VPN, proxy, or firewall — or a service issue.`;
     default:
-      return 'Run a quick test to confirm your device can reach Swarms Cloud.';
+      return 'Sending a request to Swarms Cloud.';
   }
 }
 
