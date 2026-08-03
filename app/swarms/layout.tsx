@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { buildMetadata } from '@/lib/seo';
+import { buildMetadata, pageBreadcrumbJsonLd } from '@/lib/seo';
+import { JsonLd } from '@/components/seo/JsonLd';
 
 export const metadata: Metadata = buildMetadata({
   title: 'Swarm Types — 17+ Multi-Agent Architectures',
@@ -38,8 +39,10 @@ export default function SwarmsLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Breadcrumb JSON-LD is emitted per page: the list page emits the two-level
-  // trail and each swarm detail page emits its own three-level trail, so the
-  // layout must not add one of its own.
-  return <>{children}</>;
+  return (
+    <>
+      <JsonLd data={pageBreadcrumbJsonLd('Swarm Types', '/swarms')} />
+      {children}
+    </>
+  );
 }
