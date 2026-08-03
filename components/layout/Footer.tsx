@@ -4,6 +4,8 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ExternalLink, Activity } from 'lucide-react';
+import { ConnectionStatus } from './ConnectionStatus';
+import { RegionsMenu } from './RegionsMenu';
 
 const HIDE_ON_PATHS = ['/login', '/signup', '/auth'];
 
@@ -65,10 +67,10 @@ export function Footer() {
         </div>
 
         <div className="flex items-center gap-3 sm:gap-4 flex-shrink-0">
-          <span className="hidden sm:inline whitespace-nowrap">
+          <span className="hidden md:inline whitespace-nowrap">
             © {year}, Swarms Corporation. or its affiliates.
           </span>
-          <span className="sm:hidden whitespace-nowrap">© {year} Swarms</span>
+          <span className="md:hidden whitespace-nowrap">© {year} Swarms</span>
           <Link
             href="/privacy"
             className="hover:text-foreground transition-colors whitespace-nowrap"
@@ -81,6 +83,8 @@ export function Footer() {
           >
             Terms
           </Link>
+          <RegionsMenu />
+          <ConnectionStatus />
         </div>
       </div>
     </footer>
