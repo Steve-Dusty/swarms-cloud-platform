@@ -141,7 +141,7 @@ export default async function SwarmDetailPage({
         '@type': 'HowToStep',
         position: 1,
         name: 'Get your Swarms API key',
-        text: 'Create an API key at swarms.world/platform/api-keys.',
+        text: 'Create an API key at cloud.swarms.world/api-keys.',
       },
       {
         '@type': 'HowToStep',
@@ -327,16 +327,13 @@ export default async function SwarmDetailPage({
                   </code>{' '}
                   in your environment.
                 </p>
-                <a
-                  href="https://swarms.world/platform/api-keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/api-keys"
                   className="inline-flex items-center gap-1.5 mt-3 text-sm text-accent hover:underline"
                 >
                   <KeyRound className="w-3.5 h-3.5" />
-                  swarms.world/platform/api-keys
-                  <ArrowUpRight className="w-3 h-3" />
-                </a>
+                  cloud.swarms.world/api-keys
+                </Link>
               </StepCard>
 
               <StepCard n={2} title="Discover the available swarm types">
