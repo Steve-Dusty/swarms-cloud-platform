@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import { ChevronDown } from 'lucide-react';
 import { SwarmsMark } from './BrandMarks';
 
 interface AuthShellProps {
@@ -23,18 +22,13 @@ export function AuthShell({ children }: AuthShellProps) {
             <span className="text-sm font-semibold tracking-tight">Swarms</span>
           </Link>
 
-          {/* Workspace selector pill (visual-only) */}
-          <button
-            type="button"
-            disabled
-            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border bg-subtle text-xs text-muted-foreground"
-            aria-label="Workspace selector (placeholder)"
-            title="Workspace selector (coming soon)"
-          >
+          {/* Context label, not a control (#94): until workspace selection
+              exists there is nothing to select, and a chevroned pill reads
+              as a broken dropdown during sign-up. */}
+          <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-border bg-subtle text-xs text-muted-foreground">
             <span>You are signing into</span>
             <span className="font-medium text-foreground">Swarms</span>
-            <ChevronDown className="w-3 h-3" aria-hidden="true" />
-          </button>
+          </span>
         </div>
 
         {/* Centered form block */}
