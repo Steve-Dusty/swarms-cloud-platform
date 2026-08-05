@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AgentConfig, MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
+import { AgentConfig, ROLE_OPTIONS } from '@/types/agent';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 import { Input } from '@/components/ui/Input';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import { Button } from '@/components/ui/Button';
 import { Save, X } from 'lucide-react';
 
@@ -27,7 +29,7 @@ export function AgentConfigForm({
     agent_name: initialConfig.agent_name || '',
     description: initialConfig.description || '',
     system_prompt: initialConfig.system_prompt || '',
-    model_name: initialConfig.model_name || 'gpt-5.4',
+    model_name: initialConfig.model_name || DEFAULT_MODEL_ID,
     role: initialConfig.role || 'worker',
     max_loops: initialConfig.max_loops || 1,
     max_tokens: initialConfig.max_tokens || 8192,
@@ -96,17 +98,10 @@ export function AgentConfigForm({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>Model</label>
-          <select
+          <ModelSelect
             value={config.model_name}
-            onChange={(e) => setConfig({ ...config, model_name: e.target.value })}
-            className={selectClass}
-          >
-            {MODEL_OPTIONS.map((model) => (
-              <option key={model.value} value={model.value}>
-                {model.label}
-              </option>
-            ))}
-          </select>
+            onChange={(model_name) => setConfig({ ...config, model_name })}
+          />
         </div>
 
         <div className="flex flex-col gap-1.5">

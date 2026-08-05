@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
+import { ROLE_OPTIONS } from '@/types/agent';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import {
   AUTONOMOUS_TOOLS,
   REASONING_EFFORTS,
@@ -71,21 +72,10 @@ export function NodeInspector({
         </Field>
 
         <Field label="Model" hint="Any model id the platform supports.">
-          <input
-            type="text"
-            list="graph-model-options"
+          <ModelSelect
             value={spec.model_name || ''}
-            onChange={(e) => onChange({ model_name: e.target.value })}
-            placeholder="gpt-4.1, openai/o3-mini, claude-sonnet-4-20250514…"
-            className={`${inputBase} font-mono`}
+            onChange={(model_name) => onChange({ model_name })}
           />
-          <datalist id="graph-model-options">
-            {MODEL_OPTIONS.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </datalist>
         </Field>
 
         <Field label="Role">

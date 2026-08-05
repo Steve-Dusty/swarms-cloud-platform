@@ -11,7 +11,8 @@ import {
   CompareColumnState,
 } from '@/components/compare/CompareColumn';
 import { useUIStore } from '@/lib/store/ui-store';
-import { AgentConfig, AgentExecutionResponse, MODEL_OPTIONS } from '@/types/agent';
+import { AgentConfig, AgentExecutionResponse } from '@/types/agent';
+import { DEFAULT_MODEL_ID, FEATURED_MODEL_IDS } from '@/lib/models/defaults';
 import { Plus, Download, Play, GitCompare } from 'lucide-react';
 
 const MAX_COLUMNS = 6;
@@ -22,7 +23,10 @@ function newColumnId() {
 }
 
 function makeColumn(index: number, overrides?: Partial<AgentConfig>): CompareColumnState {
-  const defaultModel = MODEL_OPTIONS[index % MODEL_OPTIONS.length]?.value || 'gpt-5.4';
+  // Vary the default model per column (comparing is the point) by walking the
+  // featured shortlist, which starts with the API default.
+  const defaultModel =
+    FEATURED_MODEL_IDS[index % FEATURED_MODEL_IDS.length] || DEFAULT_MODEL_ID;
   return {
     id: newColumnId(),
     status: 'idle',
@@ -165,12 +169,6 @@ export default function ComparePage() {
   return (
     <div className="page-wrapper">
       <Navbar />
-
-      <datalist id="compare-model-suggestions">
-        {MODEL_OPTIONS.map((m) => (
-          <option key={m.value} value={m.value} />
-        ))}
-      </datalist>
 
       <main className="page-main px-4 sm:px-6 lg:px-8 py-6 lg:py-8 box-border">
         <div className="max-w-[1600px] mx-auto w-full">

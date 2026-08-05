@@ -74,15 +74,9 @@ export interface SavedAgentConfig {
   created_at: string;
 }
 
-// Model options for the select dropdown
-export const MODEL_OPTIONS = [
-  { value: 'gpt-5.4', label: 'GPT-5.4' },
-  { value: 'gpt-4o', label: 'GPT-4o' },
-  { value: 'gpt-4o-mini', label: 'GPT-4o Mini' },
-  { value: 'gpt-4.1', label: 'GPT-4.1' },
-  { value: 'claude-sonnet-4-20250514', label: 'Claude Sonnet 4' },
-  { value: 'claude-opus-4-5-20251101', label: 'Claude Opus 4.5' },
-] as const;
+// Model choices come from the live catalog, not a hardcoded list (#103):
+// see components/ui/ModelSelect + lib/models/use-model-ids, with defaults in
+// lib/models/defaults.
 
 // Role options
 export const ROLE_OPTIONS = [

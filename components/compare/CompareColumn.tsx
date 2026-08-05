@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AgentConfig, AgentExecutionResponse, ROLE_OPTIONS } from '@/types/agent';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import {
   Download,
   Trash2,
@@ -158,13 +159,9 @@ export function CompareColumn({
       <div className="p-3.5 space-y-3 flex-shrink-0">
         <div className="flex flex-col gap-1.5">
           <label className={fieldLabel}>Model</label>
-          <input
-            type="text"
-            list="compare-model-suggestions"
+          <ModelSelect
             value={config.model_name}
-            onChange={(e) => onChange({ model_name: e.target.value })}
-            placeholder="e.g. gpt-5.4"
-            className={`${inputBase} font-mono`}
+            onChange={(model_name) => onChange({ model_name })}
           />
         </div>
 

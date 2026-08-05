@@ -2,8 +2,10 @@
 
 import React from 'react';
 import { SwarmAgentSpec } from '@/types/api';
-import { MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
+import { ROLE_OPTIONS } from '@/types/agent';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 import { Button } from '@/components/ui/Button';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import { GripVertical, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 
 interface AgentSpecCardProps {
@@ -50,7 +52,7 @@ export function AgentSpecCard({
           className="flex-1 min-w-0 bg-transparent text-sm text-foreground font-medium focus:outline-none placeholder:text-muted-foreground"
         />
         <span className="text-[11px] font-mono text-muted-foreground flex-shrink-0 hidden sm:inline">
-          {agent.model_name || 'gpt-5.4'}
+          {agent.model_name || DEFAULT_MODEL_ID}
         </span>
         <button
           type="button"
@@ -80,17 +82,10 @@ export function AgentSpecCard({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label className={fieldLabel}>Model</label>
-              <select
-                value={agent.model_name || 'gpt-5.4'}
-                onChange={(e) => update({ model_name: e.target.value })}
-                className={inputBase}
-              >
-                {MODEL_OPTIONS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+              <ModelSelect
+                value={agent.model_name || DEFAULT_MODEL_ID}
+                onChange={(model_name) => update({ model_name })}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <label className={fieldLabel}>Role</label>

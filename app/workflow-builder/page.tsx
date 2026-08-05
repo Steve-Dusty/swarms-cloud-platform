@@ -12,6 +12,7 @@ import { SnippetPreview } from '@/components/ui/SnippetPreview';
 import { GraphCanvas } from '@/components/graph/GraphCanvas';
 import { NodeInspector } from '@/components/graph/NodeInspector';
 import { GraphResults } from '@/components/graph/GraphResults';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 import { apiFetch } from '@/lib/api/client-fetch';
 import {
   buildGraphPayload,
@@ -53,7 +54,7 @@ type DrawerMode = 'none' | 'node' | 'settings' | 'output' | 'code' | 'saved';
 function blankSpec(name: string): GraphAgentSpec {
   return {
     agent_name: name,
-    model_name: 'gpt-4.1',
+    model_name: DEFAULT_MODEL_ID,
     role: 'worker',
     system_prompt: '',
     temperature: 0.5,

@@ -2,20 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import SwarmsAPIClient from '@/lib/api/swarms-client';
 import { resolveApiKey } from '@/lib/api/server-api-key';
 import { jsonErrorFromUnknown } from '@/lib/api/errors';
-import { MODEL_OPTIONS, type AgentConfig } from '@/types/agent';
+import { type AgentConfig } from '@/types/agent';
 
 const DEFAULT_MODEL = 'claude-sonnet-4-6';
 
-// Models the user may pick for the Prompt Architect agent. The default sits
-// alongside the shared agent-config options so the allowlist stays in sync.
-const ALLOWED_MODELS = new Set<string>([
-  DEFAULT_MODEL,
-  ...MODEL_OPTIONS.map((m) => m.value),
-]);
+// Accept any plausibly-shaped model id (#103) — the Swarms API is the
+// validator at run time, and a local allowlist would reject models the API
+// supports. The shape check only keeps junk out of agent_config.
+const MODEL_ID_RE = /^[\w.\-/:]+$/;
 
 function resolveModel(requested: unknown): string {
-  return typeof requested === 'string' && ALLOWED_MODELS.has(requested)
-    ? requested
+  if (typeof requested !== 'string') return DEFAULT_MODEL;
+  const model = requested.trim();
+  return model && model.length <= 100 && MODEL_ID_RE.test(model)
+    ? model
     : DEFAULT_MODEL;
 }
 

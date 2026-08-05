@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { apiFetch } from '@/lib/api/client-fetch';
-import { MODEL_OPTIONS } from '@/types/agent';
+import { displayModelName } from '@/lib/models/catalog';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import {
   Wand2,
   Sparkles,
@@ -16,17 +17,12 @@ import {
   RotateCw,
 } from 'lucide-react';
 
-// Model choices for the Prompt Architect agent. The recommended default is
-// listed first; the rest mirror the shared agent-config model list.
-const PROMPT_MODEL_OPTIONS = [
-  { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 (recommended)' },
-  ...MODEL_OPTIONS,
-] as const;
-
+// Recommended model for the Prompt Architect agent; any model from the live
+// catalog (or a hand-typed id) can be picked instead.
 const DEFAULT_MODEL = 'claude-sonnet-4-6';
 
 function modelLabel(value: string): string {
-  return PROMPT_MODEL_OPTIONS.find((m) => m.value === value)?.label ?? value;
+  return displayModelName(value);
 }
 
 type HistoryEntry = {
@@ -267,18 +263,11 @@ export default function PromptGeneratorPage() {
                   />
                 </Field>
 
-                <Field label="Model" hint="The model the Prompt Architect agent runs on.">
-                  <select
-                    value={model}
-                    onChange={(e) => setModel(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-input text-foreground text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-                  >
-                    {PROMPT_MODEL_OPTIONS.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
+                <Field
+                  label="Model"
+                  hint={`The model the Prompt Architect agent runs on. ${modelLabel(DEFAULT_MODEL)} is recommended.`}
+                >
+                  <ModelSelect value={model} onChange={setModel} />
                 </Field>
 
                 <button
@@ -343,10 +332,7 @@ export default function PromptGeneratorPage() {
                               </span>
                               {entry.model && (
                                 <span className="px-1 rounded-sm bg-subtle border border-border text-[9px] font-mono text-muted-foreground">
-                                  {modelLabel(entry.model).replace(
-                                    ' (recommended)',
-                                    ''
-                                  )}
+                                  {modelLabel(entry.model)}
                                 </span>
                               )}
                             </div>

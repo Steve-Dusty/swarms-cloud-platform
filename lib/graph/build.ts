@@ -1,4 +1,5 @@
 import type { Node, Edge } from '@xyflow/react';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 import type {
   GraphAgentSpec,
   GraphEdgeSpec,
@@ -43,7 +44,7 @@ export function buildGraphPayload(
     const s = n.data.spec;
     const a: GraphAgentSpec = {
       agent_name: s.agent_name.trim(),
-      model_name: s.model_name?.trim() || 'gpt-4.1',
+      model_name: s.model_name?.trim() || DEFAULT_MODEL_ID,
       role: s.role || 'worker',
       max_loops:
         s.max_loops === 'auto'

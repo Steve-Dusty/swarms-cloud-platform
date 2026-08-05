@@ -4,6 +4,7 @@ import React from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import { Bot, LogIn, LogOut } from 'lucide-react';
 import type { AgentFlowNode } from '@/lib/graph/build';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 
 /**
  * Custom graph node representing one agent. The left handle is the target
@@ -53,7 +54,7 @@ export function AgentNode({ data, selected }: NodeProps<AgentFlowNode>) {
             Model
           </span>
           <span className="text-[11px] font-mono text-foreground truncate max-w-[120px]">
-            {spec.model_name || 'gpt-4.1'}
+            {spec.model_name || DEFAULT_MODEL_ID}
           </span>
         </div>
         {spec.system_prompt?.trim() ? (

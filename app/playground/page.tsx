@@ -12,6 +12,7 @@ import { AgentSpecCard } from '@/components/playground/AgentSpecCard';
 import { SwarmOutput } from '@/components/playground/SwarmOutput';
 import { useUIStore } from '@/lib/store/ui-store';
 import { AgentConfig } from '@/types/agent';
+import { DEFAULT_MODEL_ID } from '@/lib/models/defaults';
 import {
   SwarmAgentSpec,
   SwarmSpec,
@@ -33,7 +34,7 @@ import {
 function makeBlankAgent(index: number): SwarmAgentSpec {
   return {
     agent_name: `Agent ${index + 1}`,
-    model_name: 'gpt-5.4',
+    model_name: DEFAULT_MODEL_ID,
     role: 'worker',
     system_prompt: '',
     temperature: 0.7,
@@ -70,7 +71,7 @@ export default function PlaygroundPage() {
       ? (param as SwarmType)
       : 'SequentialWorkflow';
   })();
-  const initialModel = searchParams?.get('model') || 'gpt-5.4';
+  const initialModel = searchParams?.get('model') || DEFAULT_MODEL_ID;
 
   const [swarmName, setSwarmName] = useState('Untitled Swarm');
   const [swarmType, setSwarmType] = useState<SwarmType>(initialType);
