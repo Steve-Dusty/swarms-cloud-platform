@@ -24,6 +24,18 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
+// Social and search crawlers must see each page's own metadata (title,
+// description, OG image) rather than being bounced to /login — otherwise
+// every shared link unfurls as the login card. Letting them through is safe:
+// pages are client-rendered shells and all account data is fetched
+// client-side behind auth.
+const CRAWLER_UA_RE =
+  /bot|crawler|spider|crawling|facebookexternalhit|twitterbot|slackbot|slack-imgproxy|linkedinbot|discordbot|whatsapp|telegrambot|pinterest|embedly|quora link preview|redditbot|applebot|googlebot|bingbot|duckduckbot|baiduspider|yandex|vkshare|snapchat|skypeuripreview/i;
+
+function isCrawler(userAgent: string | null): boolean {
+  return !!userAgent && CRAWLER_UA_RE.test(userAgent);
+}
+
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -59,7 +71,12 @@ export async function updateSession(request: NextRequest) {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user && !isApi && !isPublic) {
+    if (
+      !user &&
+      !isApi &&
+      !isPublic &&
+      !isCrawler(request.headers.get('user-agent'))
+    ) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/login';
       loginUrl.search = '';

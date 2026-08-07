@@ -44,9 +44,7 @@ export async function GET(request: NextRequest) {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '56px 64px',
-          backgroundColor: '#1f1f22',
-          backgroundImage:
-            'radial-gradient(circle at 82% 8%, rgba(238, 7, 18, 0.16), transparent 52%), linear-gradient(135deg, #232327 0%, #1a1a1d 60%, #161618 100%)',
+          backgroundColor: '#000000',
           fontFamily: 'sans-serif',
         }}
       >
@@ -65,7 +63,7 @@ export async function GET(request: NextRequest) {
               display: 'flex',
               fontSize: 34,
               fontWeight: 700,
-              color: '#f4f4f5',
+              color: '#ffffff',
               letterSpacing: '-0.02em',
             }}
           >
@@ -99,7 +97,7 @@ export async function GET(request: NextRequest) {
               display: 'flex',
               fontSize: title.length > 48 ? 54 : 66,
               fontWeight: 700,
-              color: '#fafafa',
+              color: '#ffffff',
               lineHeight: 1.12,
               letterSpacing: '-0.025em',
             }}
@@ -110,7 +108,7 @@ export async function GET(request: NextRequest) {
             style={{
               display: 'flex',
               fontSize: 26,
-              color: '#a1a1aa',
+              color: 'rgba(255, 255, 255, 0.72)',
               lineHeight: 1.4,
             }}
           >
@@ -130,7 +128,7 @@ export async function GET(request: NextRequest) {
             style={{
               display: 'flex',
               fontSize: 22,
-              color: '#71717a',
+              color: 'rgba(255, 255, 255, 0.55)',
             }}
           >
             {SITE.url.replace(/^https?:\/\//, '')}
@@ -140,8 +138,7 @@ export async function GET(request: NextRequest) {
               display: 'flex',
               width: '100%',
               height: 6,
-              backgroundImage:
-                'linear-gradient(90deg, #EE0712 0%, #EE0712 34%, #3f3f46 34%, #3f3f46 100%)',
+              backgroundColor: '#EE0712',
             }}
           />
         </div>
