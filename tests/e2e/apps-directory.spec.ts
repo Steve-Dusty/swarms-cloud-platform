@@ -20,6 +20,7 @@ test.describe('Apps directory', () => {
       '/workbench',
       '/agents',
       '/playground',
+      '/auto-agent-builder',
       '/models',
       '/swarms',
       '/sdks',

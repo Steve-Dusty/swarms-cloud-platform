@@ -8,12 +8,13 @@ import { buildMetadata } from '@/lib/seo';
 export const metadata: Metadata = buildMetadata({
   title: 'Sign up — Start Building Multi-Agent AI Free',
   description:
-    'Create a free Swarms Cloud account and start building, deploying, and scaling AI agents and multi-agent swarms in minutes. Free credits included.',
+    'Create a free account on the Swarms multi-agent orchestration platform and start building, deploying, and managing AI agents and swarms in minutes. Free credits included.',
   path: '/signup',
   keywords: [
     'Swarms sign up',
     'create Swarms account',
     'free AI agent platform',
+    'free multi-agent orchestration platform',
     'get started with AI agents',
     'free API credits',
   ],

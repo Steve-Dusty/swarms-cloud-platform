@@ -7,9 +7,12 @@ import { ThemeProvider, themeInitScript } from '@/components/layout/ThemeProvide
 import { Footer } from '@/components/layout/Footer';
 import {
   SITE,
+  ogImageUrl,
   organizationJsonLd,
   softwareApplicationJsonLd,
 } from '@/lib/seo';
+
+const homeOgImage = `${SITE.url}${ogImageUrl(SITE.name, SITE.tagline)}`;
 
 const websiteJsonLd = {
   '@context': 'https://schema.org',
@@ -96,7 +99,7 @@ export const metadata: Metadata = {
     locale: SITE.locale,
     images: [
       {
-        url: `${SITE.url}${SITE.ogImage}`,
+        url: homeOgImage,
         width: 1200,
         height: 630,
         alt: `${SITE.name} — ${SITE.tagline}`,
@@ -109,7 +112,7 @@ export const metadata: Metadata = {
     creator: SITE.twitter,
     title: `${SITE.name} — ${SITE.tagline}`,
     description: SITE.description,
-    images: [`${SITE.url}${SITE.ogImage}`],
+    images: [homeOgImage],
   },
   icons: {
     icon: [{ url: '/swarms-logo.svg', type: 'image/svg+xml' }],

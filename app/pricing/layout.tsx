@@ -24,6 +24,9 @@ export const metadata: Metadata = buildMetadata({
     'usage-based AI pricing',
     'cost per million tokens',
     'AI budget planning',
+    'multi-agent platform pricing',
+    'agent orchestration pricing',
+    'orchestration platform cost',
   ],
 });
 

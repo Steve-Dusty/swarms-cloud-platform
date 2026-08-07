@@ -5,10 +5,14 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = buildMetadata({
   title: 'Observability — Monitor AI Agents in Production',
   description:
-    'Monitor API request performance, latency, and error rates across every agent and swarm execution on Swarms Cloud. Live dashboards for request volume, success rate, and rate limits.',
+    'Monitor and manage AI agents in production on the Swarms multi-agent orchestration platform. Live dashboards for latency, error rates, request volume, success rate, and rate limits across every agent and swarm execution.',
   path: '/observability',
   keywords: [
     'observability',
+    'multi-agent observability',
+    'agent operations',
+    'AI agent monitoring platform',
+    'manage agents in production',
     'api monitoring',
     'latency',
     'error rate',

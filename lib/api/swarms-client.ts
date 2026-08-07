@@ -6,6 +6,8 @@ import {
 import {
   APIHealthStatus,
   APIError,
+  AutoAgentBuilderInput,
+  AutoAgentBuilderOutput,
   CreditBalanceResponse,
   RateLimitsResponse,
   SwarmSpec,
@@ -181,6 +183,29 @@ export class SwarmsAPIClient {
       }
 
       return (await response.json()) as SwarmCompletion;
+    } catch (err) {
+      throw toAPIError(err);
+    }
+  }
+
+  async runAutoAgentBuilder(
+    input: AutoAgentBuilderInput
+  ): Promise<AutoAgentBuilderOutput> {
+    try {
+      const response = await fetch(
+        `${this.baseURL}/v1/auto-agent-builder/completions`,
+        {
+          method: 'POST',
+          headers: this.headers,
+          body: JSON.stringify(input),
+        }
+      );
+
+      if (!response.ok) {
+        throw await parseError(response);
+      }
+
+      return (await response.json()) as AutoAgentBuilderOutput;
     } catch (err) {
       throw toAPIError(err);
     }

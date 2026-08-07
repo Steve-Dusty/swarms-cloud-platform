@@ -5,10 +5,14 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = buildMetadata({
   title: 'AI Agents — Build & Manage Autonomous Agents',
   description:
-    'Manage every AI agent in your Swarms Cloud workspace. Browse, edit, and orchestrate autonomous agent configurations powered by the Swarms API — GPT, Claude, Gemini, and Llama agents in one dashboard.',
+    'Manage every AI agent in your workspace on the Swarms multi-agent management platform. Browse, edit, and orchestrate autonomous agent configurations — GPT, Claude, Gemini, and Llama agents in one dashboard.',
   path: '/agents',
   keywords: [
     'AI agent management',
+    'agent fleet management',
+    'AI agent inventory',
+    'agent governance',
+    'centralized agent management',
     'agent configurations',
     'agent dashboard',
     'list agents',
