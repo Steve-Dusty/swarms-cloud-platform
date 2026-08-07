@@ -7,7 +7,9 @@ import {
   ChartBucket,
   ChartSeries,
 } from '@/components/usage/TokenUsageChart';
+import { DateRangeCalendar } from '@/components/usage/DateRangeCalendar';
 import {
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -19,7 +21,9 @@ import {
   XCircle,
 } from 'lucide-react';
 
-type ViewBy = 'month' | 'week' | 'day';
+// 'range' is a custom day-span picked from the calendar; anchor is its first
+// day and rangeEnd its last (inclusive).
+type ViewBy = 'month' | 'week' | 'day' | 'range';
 type GroupBy = 'agent' | 'key' | 'none';
 type Metric = 'total' | 'input' | 'output' | 'cost';
 
@@ -115,6 +119,12 @@ function startOfPeriod(d: Date, view: ViewBy): Date {
   return startOfDay(d);
 }
 
+function daysBetweenInclusive(start: Date, end: Date): number {
+  return (
+    Math.round((startOfDay(end).getTime() - startOfDay(start).getTime()) / DAY_MS) + 1
+  );
+}
+
 function addPeriod(d: Date, view: ViewBy, n: number): Date {
   const r = new Date(d);
   if (view === 'month') r.setMonth(r.getMonth() + n);
@@ -122,7 +132,26 @@ function addPeriod(d: Date, view: ViewBy, n: number): Date {
   return r;
 }
 
-function periodLabel(anchor: Date, view: ViewBy): string {
+function periodLabel(anchor: Date, view: ViewBy, rangeEnd?: Date | null): string {
+  if (view === 'range' && rangeEnd) {
+    if (startOfDay(anchor).getTime() === startOfDay(rangeEnd).getTime()) {
+      return anchor.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      });
+    }
+    const from = anchor.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+    });
+    const to = rangeEnd.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    return `${from} – ${to}`;
+  }
   if (view === 'month') {
     return anchor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   }
@@ -144,7 +173,11 @@ function periodLabel(anchor: Date, view: ViewBy): string {
   });
 }
 
-function makeBucketDates(anchor: Date, view: ViewBy): Date[] {
+function makeBucketDates(
+  anchor: Date,
+  view: ViewBy,
+  rangeEnd?: Date | null
+): Date[] {
   if (view === 'day') {
     return Array.from({ length: 24 }, (_, h) => {
       const d = new Date(anchor);
@@ -153,9 +186,11 @@ function makeBucketDates(anchor: Date, view: ViewBy): Date[] {
     });
   }
   const days =
-    view === 'week'
-      ? 7
-      : new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
+    view === 'range' && rangeEnd
+      ? daysBetweenInclusive(anchor, rangeEnd)
+      : view === 'week'
+        ? 7
+        : new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate();
   return Array.from({ length: days }, (_, i) => {
     const d = new Date(anchor);
     d.setDate(anchor.getDate() + i);
@@ -196,8 +231,10 @@ function metricValue(log: UsageLog, metric: Metric): number {
 /* ---------- page ---------- */
 
 export default function TokenUsagePage() {
-  const [view, setView] = useState<ViewBy>('month');
+  const [view, setView] = useState<ViewBy>('day');
   const [anchor, setAnchor] = useState<Date | null>(null);
+  const [rangeEnd, setRangeEnd] = useState<Date | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [groupBy, setGroupBy] = useState<GroupBy>('agent');
   const [metric, setMetric] = useState<Metric>('total');
   const [keyFilter, setKeyFilter] = useState('all');
@@ -210,15 +247,24 @@ export default function TokenUsagePage() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const forceRefreshRef = React.useRef(false);
 
-  // Anchor is set on the client only, to keep prerender/hydrate output identical.
+  // Anchor is set on the client only, to keep prerender/hydrate output
+  // identical. Defaults to the current date.
   useEffect(() => {
-    setAnchor(startOfPeriod(new Date(), 'month'));
+    setAnchor(startOfPeriod(new Date(), 'day'));
   }, []);
 
+  // Exclusive end of the loaded window: rangeEnd + 1 day for custom ranges,
+  // otherwise one period after the anchor.
+  const periodEnd = useMemo(() => {
+    if (!anchor) return null;
+    if (view === 'range' && rangeEnd) return addPeriod(startOfDay(rangeEnd), 'day', 1);
+    return addPeriod(anchor, view, 1);
+  }, [anchor, view, rangeEnd]);
+
   useEffect(() => {
-    if (!anchor) return;
+    if (!anchor || !periodEnd) return;
     const controller = new AbortController();
-    const end = addPeriod(anchor, view, 1);
+    const end = periodEnd;
     const cacheKey = `${anchor.toISOString()}|${end.toISOString()}`;
     const force = forceRefreshRef.current;
     forceRefreshRef.current = false;
@@ -253,21 +299,42 @@ export default function TokenUsagePage() {
         if (!controller.signal.aborted) setIsLoading(false);
       });
     return () => controller.abort();
-  }, [anchor, view, reloadNonce]);
+  }, [anchor, periodEnd, reloadNonce]);
 
   const changeView = (next: ViewBy) => {
     setView(next);
+    setRangeEnd(null);
     setAnchor((prev) => startOfPeriod(prev ?? new Date(), next));
   };
 
+  const applyRange = (start: Date, end: Date) => {
+    setCalendarOpen(false);
+    if (startOfDay(start).getTime() === startOfDay(end).getTime()) {
+      // A single day reads better as the hourly day view.
+      setView('day');
+      setRangeEnd(null);
+      setAnchor(startOfDay(start));
+      return;
+    }
+    setView('range');
+    setAnchor(startOfDay(start));
+    setRangeEnd(startOfDay(end));
+  };
+
   const shiftPeriod = (dir: 1 | -1) => {
+    if (view === 'range' && anchor && rangeEnd) {
+      const days = daysBetweenInclusive(anchor, rangeEnd);
+      setAnchor(addPeriod(anchor, 'day', dir * days));
+      setRangeEnd(addPeriod(rangeEnd, 'day', dir * days));
+      return;
+    }
     setAnchor((prev) => (prev ? addPeriod(prev, view, dir) : prev));
   };
 
   const atCurrentPeriod = useMemo(() => {
-    if (!anchor) return true;
-    return addPeriod(anchor, view, 1).getTime() > Date.now();
-  }, [anchor, view]);
+    if (!periodEnd) return true;
+    return periodEnd.getTime() > Date.now();
+  }, [periodEnd]);
 
   const keyNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -329,7 +396,7 @@ export default function TokenUsagePage() {
 
   const buckets: ChartBucket[] = useMemo(() => {
     if (!anchor) return [];
-    const dates = makeBucketDates(anchor, view);
+    const dates = makeBucketDates(anchor, view, rangeEnd);
     const seriesIndex = new Map(series.map((s, i) => [s.key, i]));
     const otherIdx = seriesIndex.get('__other__');
     const result: ChartBucket[] = dates.map((d) => ({
@@ -356,7 +423,7 @@ export default function TokenUsagePage() {
       result[bi].values[si] += metricValue(log, metric);
     }
     return result;
-  }, [anchor, view, series, filteredLogs, groupBy, metric]);
+  }, [anchor, view, rangeEnd, series, filteredLogs, groupBy, metric]);
 
   const hasData = useMemo(
     () => buckets.some((b) => b.values.some((v) => v > 0)),
@@ -380,7 +447,10 @@ export default function TokenUsagePage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `token-usage-${view}-${anchor.toISOString().slice(0, 10)}.csv`;
+    a.download =
+      view === 'range' && rangeEnd
+        ? `token-usage-${anchor.toISOString().slice(0, 10)}_${rangeEnd.toISOString().slice(0, 10)}.csv`
+        : `token-usage-${view}-${anchor.toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -451,27 +521,53 @@ export default function TokenUsagePage() {
               ))}
             </div>
 
-            <div className="inline-flex items-center h-8 rounded-md border border-border bg-card">
-              <button
-                type="button"
-                aria-label="Previous period"
-                onClick={() => shiftPeriod(-1)}
-                className="h-full px-2 rounded-l-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-              <span className="px-1.5 text-xs font-medium text-foreground whitespace-nowrap min-w-[104px] text-center tabular-nums">
-                {anchor ? periodLabel(anchor, view) : '—'}
-              </span>
-              <button
-                type="button"
-                aria-label="Next period"
-                onClick={() => shiftPeriod(1)}
-                disabled={atCurrentPeriod}
-                className="h-full px-2 rounded-r-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+            <div className="relative">
+              <div className="inline-flex items-center h-8 rounded-md border border-border bg-card">
+                <button
+                  type="button"
+                  aria-label="Previous period"
+                  onClick={() => shiftPeriod(-1)}
+                  className="h-full px-2 rounded-l-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCalendarOpen((o) => !o)}
+                  aria-expanded={calendarOpen}
+                  aria-haspopup="dialog"
+                  title="Pick a date range"
+                  className={`h-full inline-flex items-center gap-1.5 px-1.5 text-xs font-medium whitespace-nowrap min-w-[104px] justify-center tabular-nums hover:bg-muted transition-colors ${
+                    view === 'range' ? 'text-accent' : 'text-foreground'
+                  }`}
+                >
+                  <CalendarDays
+                    className={`w-3.5 h-3.5 ${
+                      view === 'range' ? 'text-accent' : 'text-muted-foreground'
+                    }`}
+                  />
+                  {anchor ? periodLabel(anchor, view, rangeEnd) : '—'}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next period"
+                  onClick={() => shiftPeriod(1)}
+                  disabled={atCurrentPeriod}
+                  className="h-full px-2 rounded-r-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-30 disabled:hover:bg-transparent"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {calendarOpen && (
+                <DateRangeCalendar
+                  start={anchor}
+                  end={view === 'range' ? rangeEnd : anchor && periodEnd
+                    ? addPeriod(periodEnd, 'day', -1)
+                    : anchor}
+                  onApply={applyRange}
+                  onClose={() => setCalendarOpen(false)}
+                />
+              )}
             </div>
 
             <div aria-hidden className="hidden sm:block h-4 w-px bg-border mx-1" />
