@@ -19,6 +19,10 @@ export const metadata: Metadata = buildMetadata({
     'agent comparison',
     'LLM A/B testing',
     'multi-model comparison',
+    'evaluate AI agents',
+    'LLM evaluation tool',
+    'agent benchmarking platform',
+    'multi-agent evaluation',
   ],
 });
 

@@ -159,6 +159,41 @@ export interface SwarmSpec {
   img?: string;
 }
 
+// Auto agent builder (POST /v1/auto-agent-builder/completions)
+export interface AutoAgentBuilderInput {
+  /** The task the generated team should be able to handle. Only required field. */
+  task: string;
+  name?: string;
+  description?: string;
+  /** Model backing the builder itself — not the generated agents. */
+  model_name?: string;
+  /** Ceiling on roster size (1–100). The builder prefers fewer. */
+  max_agents?: number;
+  /** Exact roster size (1–100). Overrides max_agents when set. */
+  num_agents?: number;
+  /** Custom instructions for the builder agent. */
+  system_prompt?: string;
+}
+
+export interface AutoAgentBuilderUsage {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  token_cost: number;
+  cost_per_agent: number;
+}
+
+export interface AutoAgentBuilderOutput {
+  job_id: string;
+  name: string;
+  description: string;
+  status: string;
+  /** Generated roster — each entry can be posted unmodified to /v1/swarm/completions. */
+  agents: SwarmAgentSpec[];
+  usage: AutoAgentBuilderUsage;
+  timestamp: string;
+}
+
 export interface SwarmCompletion {
   job_id: string | null;
   status: string | null;

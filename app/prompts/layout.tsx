@@ -22,6 +22,9 @@ export const metadata: Metadata = buildMetadata({
     'prompt writing assistant',
     'LLM prompt builder',
     'best system prompts',
+    'prompts for multi-agent systems',
+    'agent prompt management',
+    'system prompts for orchestration',
   ],
 });
 

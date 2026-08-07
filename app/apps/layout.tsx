@@ -5,10 +5,13 @@ import { JsonLd } from '@/components/seo/JsonLd';
 export const metadata: Metadata = buildMetadata({
   title: 'Apps: Every Tool on the Multi-Agent AI Platform',
   description:
-    'A directory of every page, tool, and product in Swarms Cloud, grouped by purpose with full-text search: agent workbench, swarm playground, workflow builder, prompt generator, model catalog, and more.',
+    'A directory of every tool on the Swarms multi-agent orchestration platform, grouped by purpose with full-text search: agent workbench, swarm playground, workflow builder, auto agent builder, prompt generator, model catalog, and more.',
   path: '/apps',
   keywords: [
     'apps directory',
+    'multi-agent orchestration tools',
+    'agent management console',
+    'orchestration platform tools',
     'launcher',
     'all pages',
     'tools',

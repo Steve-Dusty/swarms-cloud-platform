@@ -34,6 +34,9 @@ export const metadata: Metadata = buildMetadata({
     'AI client library',
     'LLM SDK',
     'agent API client',
+    'multi-agent orchestration SDK',
+    'agent orchestration API client',
+    'Agent Completions API SDK',
   ],
 });
 

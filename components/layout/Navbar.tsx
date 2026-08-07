@@ -16,6 +16,7 @@ import { AccountMenu } from './AccountMenu';
 import {
   PanelRightOpen,
   LayoutGrid,
+  Bot,
   Hammer,
   Users,
   History,
@@ -115,6 +116,7 @@ export function Navbar() {
     { href: '/swarms', label: 'Swarms', icon: Network },
     { href: '/sdks', label: 'SDKs', icon: Package },
     { href: '/playground', label: 'Playground', icon: Sparkles },
+    { href: '/auto-agent-builder', label: 'Auto Builder', icon: Bot },
     { href: '/workflow-builder', label: 'Workflow Builder', icon: Workflow },
     { href: '/prompts', label: 'Prompts', icon: Wand2 },
     { href: '/pricing', label: 'Pricing', icon: Calculator },

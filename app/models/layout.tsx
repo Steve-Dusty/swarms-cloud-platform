@@ -28,6 +28,9 @@ export const metadata: Metadata = buildMetadata({
     'multi-model API',
     'one API for all models',
     'LLM provider catalog',
+    'models for AI agents',
+    'models for multi-agent orchestration',
+    'multi-agent model selection',
   ],
 });
 

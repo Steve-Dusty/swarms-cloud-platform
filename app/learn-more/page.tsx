@@ -31,19 +31,21 @@ import {
 } from 'lucide-react';
 
 export const metadata = buildMetadata({
-  title: 'The Swarms Cloud — Multi-Agent AI Platform',
+  title: 'The Swarms Cloud — Multi-Agent Orchestration Platform',
   description:
-    'Build, deploy, and scale multi-agent AI systems with Swarms Cloud. Orchestrate 16 swarm architectures, reasoning agents, and batch workflows through an OpenAI-compatible API. Join 7M+ developers using Swarms.',
+    'Build, deploy, and scale multi-agent AI systems on the Swarms multi-agent orchestration and management platform. Orchestrate 16 swarm architectures, reasoning agents, and batch workflows through the Agent Completions API. Join 7M+ developers using Swarms.',
   path: '/learn-more',
   keywords: [
     'multi-agent AI platform',
+    'multi-agent orchestration platform',
+    'multi-agent management platform',
     'Claude agents',
     'GPT agents',
     'agentic AI',
     'AI agent orchestration',
     'batch AI agents',
     'reasoning agents',
-    'OpenAI compatible API',
+    'Agent Completions API',
     'hierarchical swarm',
     'sequential workflow',
     'concurrent workflow',
@@ -102,9 +104,9 @@ const CAPABILITIES = [
   },
   {
     icon: Globe,
-    title: 'OpenAI-compatible',
+    title: 'Agent Completions API',
     description:
-      'A drop-in chat-completions endpoint powered by a high-efficiency runtime optimized for concurrency. Point your existing SDK at Swarms and ship.',
+      'A drop-in agent completions endpoint powered by a high-efficiency runtime optimized for concurrency. Point your existing SDK at Swarms and ship.',
   },
 ];
 
@@ -295,7 +297,7 @@ const FAQS = [
   {
     question: 'How is it different from calling a model API directly?',
     answer:
-      'Swarms Cloud adds orchestration and management on top of raw model calls: 16 multi-agent architectures, automatic swarm construction, batch operations, tool integrations (MCP, web search), and execution history with rate-limit telemetry — all through an OpenAI-compatible endpoint.',
+      'Swarms Cloud adds orchestration and management on top of raw model calls: 16 multi-agent architectures, automatic swarm construction, batch operations, tool integrations (MCP, web search), and execution history with rate-limit telemetry — all through the Agent Completions API.',
   },
   {
     question: 'Which models can my agents use?',
@@ -574,7 +576,7 @@ export default async function LearnMorePage() {
                   'Single agents, batch fleets, and 16 swarm architectures',
                   'Built-in tools: web search, MCP, vision, function calling',
                   'Execution history, rate-limit telemetry, and cost per run',
-                  'OpenAI-compatible endpoint for drop-in migration',
+                  'Agent Completions API for drop-in migration',
                 ].map((item) => (
                   <li
                     key={item}

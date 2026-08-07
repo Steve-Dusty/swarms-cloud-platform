@@ -26,6 +26,9 @@ export const metadata: Metadata = buildMetadata({
     'run agents in browser',
     'free AI playground',
     'agent experimentation',
+    'multi-agent orchestration playground',
+    'orchestrate agent swarms',
+    'swarm composer',
   ],
 });
 
