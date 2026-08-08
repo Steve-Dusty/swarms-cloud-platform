@@ -2,12 +2,12 @@
 
 import React, { useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
+import { ModelSelect } from '@/components/ui/ModelSelect';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { SnippetPreview } from '@/components/ui/SnippetPreview';
 import { apiFetch } from '@/lib/api/client-fetch';
 import { useUIStore } from '@/lib/store/ui-store';
-import { MODEL_OPTIONS } from '@/types/agent';
 import {
   AutoAgentBuilderInput,
   AutoAgentBuilderOutput,
@@ -233,21 +233,11 @@ export default function AutoAgentBuilderPage() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <label className={fieldLabel}>Builder model</label>
-                    <input
-                      type="text"
-                      list="builder-model-options"
+                    <ModelSelect
                       value={builderModel}
-                      onChange={(e) => setBuilderModel(e.target.value)}
+                      onChange={setBuilderModel}
                       placeholder="API default"
-                      className={inputBase}
                     />
-                    <datalist id="builder-model-options">
-                      {MODEL_OPTIONS.map((m) => (
-                        <option key={m.value} value={m.value}>
-                          {m.label}
-                        </option>
-                      ))}
-                    </datalist>
                     <span className="text-[11px] text-muted-foreground">
                       Any model name the API accepts — pick a suggestion or
                       type your own. Leave empty for the API default. This is
