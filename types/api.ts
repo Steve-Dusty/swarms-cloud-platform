@@ -173,6 +173,8 @@ export interface AutoAgentBuilderInput {
   num_agents?: number;
   /** Custom instructions for the builder agent. */
   system_prompt?: string;
+  /** Extra kwargs carried on every generated agent, e.g. { "max_loops": 2 }. */
+  agent_kwargs?: Record<string, unknown>;
 }
 
 export interface AutoAgentBuilderUsage {

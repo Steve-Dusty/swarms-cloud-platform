@@ -1,17 +1,24 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { SnippetPreview } from '@/components/ui/SnippetPreview';
 import { apiFetch } from '@/lib/api/client-fetch';
+import { useConfigStore } from '@/lib/store/config-store';
 import { useUIStore } from '@/lib/store/ui-store';
+import { SwarmOutput } from '@/components/playground/SwarmOutput';
+import type { AgentConfig } from '@/types/agent';
 import { MODEL_OPTIONS } from '@/types/agent';
 import {
   AutoAgentBuilderInput,
   AutoAgentBuilderOutput,
+  SWARM_TYPES,
   SwarmAgentSpec,
+  SwarmCompletion,
+  SwarmType,
 } from '@/types/api';
 import {
   Bot,
@@ -22,6 +29,9 @@ import {
   Copy,
   DollarSign,
   Download,
+  ExternalLink,
+  Play,
+  Save,
   Loader2,
   Sparkles,
   Users,
@@ -98,13 +108,28 @@ export default function AutoAgentBuilderPage() {
   const [sizeMode, setSizeMode] = useState<SizeMode>('max');
   const [rosterSize, setRosterSize] = useState(5);
   const [builderPrompt, setBuilderPrompt] = useState('');
+  const [kwargsText, setKwargsText] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AutoAgentBuilderOutput | null>(null);
 
-  const canRun = !isRunning && task.trim().length > 0;
+  // agent_kwargs must be a JSON object; anything else blocks the run with an
+  // inline error instead of sending junk to the API.
+  const parsedKwargs = useMemo<Record<string, unknown> | null>(() => {
+    const t = kwargsText.trim();
+    if (!t) return null;
+    try {
+      const v = JSON.parse(t);
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : undefined;
+    } catch {
+      return undefined;
+    }
+  }, [kwargsText]);
+  const kwargsError = parsedKwargs === undefined;
+
+  const canRun = !isRunning && task.trim().length > 0 && !kwargsError;
 
   const buildInput = (): AutoAgentBuilderInput => ({
     task: task.trim(),
@@ -115,6 +140,7 @@ export default function AutoAgentBuilderPage() {
       ? { num_agents: rosterSize }
       : { max_agents: rosterSize }),
     ...(builderPrompt.trim() ? { system_prompt: builderPrompt.trim() } : {}),
+    ...(parsedKwargs ? { agent_kwargs: parsedKwargs } : {}),
   });
 
   // Mirror the exact payload the server will POST so the snippet preview
@@ -122,7 +148,7 @@ export default function AutoAgentBuilderPage() {
   const previewInput = useMemo<AutoAgentBuilderInput>(
     () => buildInput(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [task, runName, runDescription, builderModel, sizeMode, rosterSize, builderPrompt]
+    [task, runName, runDescription, builderModel, sizeMode, rosterSize, builderPrompt, parsedKwargs]
   );
 
   const run = async () => {
@@ -309,6 +335,25 @@ export default function AutoAgentBuilderPage() {
                       rows={3}
                       helperText="Overrides the default builder system prompt. Leave empty to use the framework default."
                     />
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className={fieldLabel}>Agent kwargs (JSON)</label>
+                      <textarea
+                        value={kwargsText}
+                        onChange={(e) => setKwargsText(e.target.value)}
+                        placeholder='{ "max_loops": 2, "streaming_on": false }'
+                        rows={2}
+                        spellCheck={false}
+                        className="w-full rounded-md border border-border bg-input text-foreground text-sm px-3 py-2 font-mono placeholder:text-muted-foreground resize-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      />
+                      <span
+                        className={`text-[11px] ${kwargsError ? 'text-danger' : 'text-muted-foreground'}`}
+                      >
+                        {kwargsError
+                          ? 'Must be a JSON object.'
+                          : 'Extra keyword arguments carried on every generated agent.'}
+                      </span>
+                    </div>
                   </>
                 )}
               </section>
@@ -365,7 +410,7 @@ export default function AutoAgentBuilderPage() {
               )}
 
               {!isRunning && !error && result && (
-                <RosterOutput result={result} />
+                <RosterOutput result={result} task={task} />
               )}
 
               {!isRunning && !error && !result && (
@@ -398,10 +443,77 @@ export default function AutoAgentBuilderPage() {
   );
 }
 
-function RosterOutput({ result }: { result: AutoAgentBuilderOutput }) {
+function RosterOutput({
+  result,
+  task,
+}: {
+  result: AutoAgentBuilderOutput;
+  task: string;
+}) {
+  const router = useRouter();
+  const addToast = useUIStore((s) => s.addToast);
+  const saveConfig = useConfigStore((s) => s.saveConfig);
   const [copiedAll, setCopiedAll] = useState(false);
   const [copiedAgents, setCopiedAgents] = useState(false);
+  const [savedAll, setSavedAll] = useState(false);
+  const [swarmType, setSwarmType] = useState<SwarmType>('SequentialWorkflow');
+  const [isSwarmRunning, setIsSwarmRunning] = useState(false);
+  const [swarmError, setSwarmError] = useState<string | null>(null);
+  const [swarmResult, setSwarmResult] = useState<SwarmCompletion | null>(null);
   const agents = result.agents ?? [];
+
+  const saveAllToConfigs = () => {
+    for (const agent of agents) {
+      saveConfig(agent.agent_name || 'Generated agent', {
+        agent_name: agent.agent_name || 'Generated agent',
+        description: agent.description,
+        system_prompt: agent.system_prompt,
+        model_name: agent.model_name || '',
+      } as AgentConfig);
+    }
+    setSavedAll(true);
+    setTimeout(() => setSavedAll(false), 1500);
+    addToast({
+      type: 'success',
+      message: `Saved ${agents.length} agent${agents.length === 1 ? '' : 's'} — available in every Import dialog`,
+      duration: 3000,
+    });
+  };
+
+  const openInPlayground = () => {
+    sessionStorage.setItem(
+      'aab-playground-seed',
+      JSON.stringify({ task, agents })
+    );
+    router.push('/playground?seed=aab');
+  };
+
+  const runAsSwarm = async () => {
+    setIsSwarmRunning(true);
+    setSwarmError(null);
+    setSwarmResult(null);
+    try {
+      const res = await apiFetch('/api/swarm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: result.name || 'Auto-built swarm',
+          description: result.description,
+          swarm_type: swarmType,
+          task,
+          agents,
+          max_loops: 1,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+      setSwarmResult(data as SwarmCompletion);
+    } catch (e: any) {
+      setSwarmError(e?.message || 'Swarm run failed');
+    } finally {
+      setIsSwarmRunning(false);
+    }
+  };
   const success =
     result.status?.toLowerCase().includes('success') || agents.length > 0;
 
@@ -517,6 +629,66 @@ function RosterOutput({ result }: { result: AutoAgentBuilderOutput }) {
           }
         />
       </div>
+
+      <div className="flex items-center gap-2 flex-wrap px-4 py-2.5 border-b border-border">
+        <button
+          type="button"
+          onClick={saveAllToConfigs}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs text-foreground hover:bg-muted transition-colors"
+          title="Save every generated agent to your configs — they appear in the Import dialogs"
+        >
+          {savedAll ? <Check className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+          {savedAll ? 'Saved' : 'Save all to agents'}
+        </button>
+        <button
+          type="button"
+          onClick={openInPlayground}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs text-foreground hover:bg-muted transition-colors"
+          title="Open the playground seeded with this roster and task"
+        >
+          <ExternalLink className="w-3.5 h-3.5" />
+          Open in playground
+        </button>
+        <div className="flex items-center gap-1.5 ml-auto">
+          <select
+            value={swarmType}
+            onChange={(e) => setSwarmType(e.target.value as SwarmType)}
+            className="h-8 rounded-md border border-border bg-input text-xs text-foreground px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Swarm type for the run"
+          >
+            {SWARM_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={runAsSwarm}
+            disabled={isSwarmRunning || agents.length === 0}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-foreground text-background text-xs font-medium hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:pointer-events-none"
+            title="Run this roster on the task right now via /v1/swarm/completions"
+          >
+            {isSwarmRunning ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5" />
+            )}
+            {isSwarmRunning ? 'Running…' : 'Run as swarm'}
+          </button>
+        </div>
+      </div>
+
+      {swarmError && (
+        <div className="px-4 py-2.5 border-b border-border bg-danger/5">
+          <p className="text-xs text-danger">{swarmError}</p>
+        </div>
+      )}
+      {swarmResult && (
+        <div className="p-4 border-b border-border">
+          <SwarmOutput result={swarmResult} />
+        </div>
+      )}
 
       <div className="px-4 py-2.5 border-b border-border bg-subtle/30">
         <p className="text-[11px] text-muted-foreground">

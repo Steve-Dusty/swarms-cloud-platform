@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
@@ -102,6 +102,28 @@ export default function PlaygroundPage() {
   const [result, setResult] = useState<SwarmCompletion | null>(null);
 
   const [isImportOpen, setIsImportOpen] = useState(false);
+
+  // Roster handed off from the Auto Agent Builder (#113). Applied after
+  // mount rather than in initial state so server and client renders match;
+  // the seed is consumed on read so a reload keeps the page's own state.
+  useEffect(() => {
+    if (searchParams?.get('seed') !== 'aab') return;
+    try {
+      const raw = sessionStorage.getItem('aab-playground-seed');
+      if (!raw) return;
+      sessionStorage.removeItem('aab-playground-seed');
+      const seed = JSON.parse(raw) as {
+        task?: string;
+        agents?: SwarmAgentSpec[];
+      };
+      if (Array.isArray(seed.agents) && seed.agents.length > 0) {
+        setAgents(seed.agents.map((a, i) => ({ ...makeBlankAgent(i), ...a })));
+      }
+      if (seed.task) setTask(seed.task);
+    } catch {
+      // malformed seed: keep defaults
+    }
+  }, [searchParams]);
 
   const updateAgent = (idx: number, next: SwarmAgentSpec) => {
     setAgents((prev) => prev.map((a, i) => (i === idx ? next : a)));
