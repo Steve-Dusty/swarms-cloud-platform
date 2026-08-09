@@ -20,6 +20,7 @@ pnpm-lock.yaml
 # Production
 /build
 
+.env.local
 # Misc
 .DS_Store
 *.pem

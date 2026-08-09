@@ -134,7 +134,7 @@ first load and persists it to local storage. The key is sent on every request
 to `/api/*` via the `x-api-key` header.
 
 
-## API integration
+## API route
 
 `lib/api/swarms-client.ts` exposes a typed `SwarmsAPIClient` with one method
 per endpoint:
