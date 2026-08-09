@@ -13,6 +13,14 @@ const nextConfig = {
         destination: '/swarms-logo.svg',
         permanent: false,
       },
+      // /observability was in the sitemap at weekly/0.6, so the URL is
+      // indexed and bookmarked. /history is the closest real surface for
+      // "what happened recently", which is what people went there for.
+      {
+        source: '/observability',
+        destination: '/history',
+        permanent: true,
+      },
     ];
   },
   async headers() {

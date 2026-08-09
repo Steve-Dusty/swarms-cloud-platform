@@ -16,7 +16,6 @@ test.describe('Apps directory', () => {
     for (const href of [
       '/',
       '/history',
-      '/observability',
       '/workbench',
       '/agents',
       '/playground',

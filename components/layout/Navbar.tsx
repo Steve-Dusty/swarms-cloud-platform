@@ -109,7 +109,6 @@ export function Navbar() {
     { href: '/agents', label: 'Agents', icon: Users, badge: agents.length },
     { href: '/compare', label: 'Compare', icon: GitCompare },
     { href: '/history', label: 'History', icon: History, badge: totalExecutions },
-    { href: '/observability', label: 'Observability', icon: Activity },
     { href: '/rate-limits', label: 'Rate Limits', icon: Gauge },
     { href: '/token-usage', label: 'Usage', icon: BarChart3 },
     { href: '/models', label: 'Models', icon: Cpu },
