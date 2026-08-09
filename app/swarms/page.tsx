@@ -19,7 +19,9 @@ import {
   swarmIcon,
   categoryLabel,
   categoryTone,
+  normalizeCategory,
   swarmHref,
+  type SwarmCategory,
   type SwarmTypeMetadata,
 } from '@/lib/swarms/types';
 
@@ -29,6 +31,7 @@ export default function SwarmsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<SwarmCategory | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const load = async (refresh = false) => {
@@ -78,17 +81,59 @@ export default function SwarmsPage() {
     load(false);
   }, []);
 
+  // Restore ?category= on load. Read from window rather than useSearchParams:
+  // this page is statically prerendered, and useSearchParams would force it
+  // behind a Suspense boundary for no gain.
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('category');
+    if (fromUrl) {
+      const normalized = normalizeCategory(fromUrl.toLowerCase());
+      // normalizeCategory falls back to 'auto', so only honour a value that
+      // round-trips — otherwise ?category=nonsense would silently show Auto.
+      if (normalized === fromUrl.toLowerCase()) setCategory(normalized);
+    }
+  }, []);
+
+  // Keep the URL in step so a filtered view is shareable. replaceState rather
+  // than router.replace: this is the same page with different client state,
+  // and it should not add history entries or re-run the route.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (category) {
+      url.searchParams.set('category', category);
+    } else {
+      url.searchParams.delete('category');
+    }
+    window.history.replaceState(null, '', url.toString());
+  }, [category]);
+
+  // One chip per category that actually occurs, with its count.
+  const categoryFacets = useMemo(() => {
+    const counts = new Map<SwarmCategory, number>();
+    for (const entry of entries) {
+      const key = normalizeCategory(entry.category);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return Array.from(counts.entries()).sort(
+      (a, b) => b[1] - a[1] || categoryLabel(a[0]).localeCompare(categoryLabel(b[0])),
+    );
+  }, [entries]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return entries;
-    return entries.filter(
-      (entry) =>
+    return entries.filter((entry) => {
+      if (category && normalizeCategory(entry.category) !== category) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         entry.swarm_type.toLowerCase().includes(q) ||
         entry.name.toLowerCase().includes(q) ||
         entry.description.toLowerCase().includes(q) ||
-        entry.category.toLowerCase().includes(q),
-    );
-  }, [entries, query]);
+        entry.category.toLowerCase().includes(q)
+      );
+    });
+  }, [entries, query, category]);
 
   const handleCopy = async (id: string) => {
     try {
@@ -150,6 +195,49 @@ export default function SwarmsPage() {
             </div>
           </div>
 
+          {categoryFacets.length > 1 && (
+            <div
+              className="flex items-center gap-1.5 mb-5 overflow-x-auto pb-1 -mx-1 px-1"
+              role="group"
+              aria-label="Filter by category"
+            >
+              <button
+                type="button"
+                onClick={() => setCategory(null)}
+                aria-pressed={category === null}
+                className={`px-2.5 h-7 rounded-full border text-xs whitespace-nowrap transition-colors flex-shrink-0 ${
+                  category === null
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted'
+                }`}
+              >
+                All
+                <span className="ml-1.5 tabular-nums opacity-70">
+                  {entries.length}
+                </span>
+              </button>
+              {categoryFacets.map(([key, count]) => {
+                const active = category === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setCategory(active ? null : key)}
+                    aria-pressed={active}
+                    className={`px-2.5 h-7 rounded-full border text-xs whitespace-nowrap transition-colors flex-shrink-0 ${
+                      active
+                        ? 'border-foreground bg-foreground text-background'
+                        : categoryTone(key)
+                    }`}
+                  >
+                    {categoryLabel(key)}
+                    <span className="ml-1.5 tabular-nums opacity-70">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {loading && entries.length === 0 ? (
             <div className="rounded-lg border border-border bg-card p-10 text-center">
               <Loader2 className="w-5 h-5 animate-spin mx-auto mb-3 text-muted-foreground" />
@@ -178,7 +266,9 @@ export default function SwarmsPage() {
               <p className="text-sm text-muted-foreground text-center max-w-sm">
                 {entries.length === 0
                   ? 'The API returned no swarm types for this account.'
-                  : 'Try a different search query.'}
+                  : category
+                    ? 'Try a different search query, or clear the category filter.'
+                    : 'Try a different search query.'}
               </p>
             </div>
           ) : (
