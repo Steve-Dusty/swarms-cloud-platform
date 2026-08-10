@@ -106,7 +106,7 @@ export function jsonErrorFromUnknown(
     SAFE_MESSAGE_BY_STATUS[status] ?? SAFE_MESSAGE_BY_STATUS[500];
 
   // Prefer the upstream detail for client errors so the message is actionable
-  // (e.g. "model 'gpt-5.4' requires a premium plan — try gpt-4o, or upgrade")
+  // (e.g. "model 'gpt-5.4' requires a premium plan — try a free-tier model, or upgrade")
   // instead of a generic "Bad request." 5xx stays generic.
   let message = safeMessage;
   if (SURFACE_DETAIL_STATUSES.has(status)) {

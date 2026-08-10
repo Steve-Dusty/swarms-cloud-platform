@@ -193,30 +193,30 @@ export function modelHref(id: string): string {
  * Popular models, used for static generation, sitemap fallback, and as a
  * recommendation tie-breaker.
  */
+// Every id here MUST exist in the live /v1/models/available list — these get
+// statically generated pages and ranked recommendations, so a retired id
+// would ship SEO'd pages for a model nobody can run (#116).
 export const POPULAR_MODEL_IDS: readonly string[] = [
-  'gpt-4.1',
-  'gpt-4.1-mini',
-  'gpt-4.1-nano',
-  'gpt-4o',
-  'gpt-4o-mini',
-  'o3',
-  'o3-mini',
-  'o4-mini',
-  'claude-opus-4-1',
-  'claude-sonnet-4-20250514',
-  'claude-3-7-sonnet-latest',
-  'claude-3-5-haiku-latest',
+  'claude-sonnet-5',
+  'claude-opus-5',
+  'claude-opus-4-6',
+  'claude-haiku-4-5',
+  'gpt-5.5',
+  'gpt-5.4',
+  'gpt-5.4-mini',
+  'gpt-5-nano',
+  'gemini-3.5-flash',
   'gemini-2.5-pro',
   'gemini-2.5-flash',
-  'gemini-2.0-flash',
-  'deepseek-chat',
-  'deepseek-reasoner',
-  'groq/llama-3.3-70b-versatile',
-  'groq/llama-3.1-8b-instant',
-  'mistral/mistral-large-latest',
-  'mistral/mistral-small-latest',
-  'xai/grok-4',
+  'xai/grok-4.3',
   'xai/grok-3-mini',
+  'deepseek-reasoner',
+  'deepseek-chat',
+  'deepseek-v4-flash',
+  'openrouter/z-ai/glm-5.1',
+  'openrouter/meta-llama/llama-3.3-70b-instruct',
+  'groq/llama-3.3-70b-versatile',
+  'moonshot/kimi-k2.5',
 ];
 
 /** Brand color + monogram per provider for badges; Cpu icon is the fallback. */

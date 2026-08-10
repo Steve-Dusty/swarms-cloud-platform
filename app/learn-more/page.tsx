@@ -367,9 +367,9 @@ const CODE_SAMPLE = `curl https://api.swarms.world/v1/swarm/completions \\
     "swarm_type": "HierarchicalSwarm",
     "task": "Produce a competitive analysis of the EV market",
     "agents": [
-      { "agent_name": "Director",   "model_name": "gpt-5.4" },
-      { "agent_name": "Researcher", "model_name": "claude-sonnet-4-6" },
-      { "agent_name": "Analyst",    "model_name": "gpt-5.4" }
+      { "agent_name": "Director",   "model_name": "gpt-5.5" },
+      { "agent_name": "Researcher", "model_name": "claude-opus-4-6" },
+      { "agent_name": "Analyst",    "model_name": "claude-haiku-4-5" }
     ]
   }'`;
 

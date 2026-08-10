@@ -272,7 +272,7 @@ const EXAMPLE_AGENTS = [
     description: 'Gathers and summarizes source material.',
     system_prompt:
       'You are a meticulous researcher. Gather the relevant facts and summarize them clearly.',
-    model_name: 'gpt-5.4',
+    model_name: 'claude-haiku-4-5',
     max_loops: 1,
   },
   {
@@ -280,7 +280,7 @@ const EXAMPLE_AGENTS = [
     description: 'Turns research into a recommendation.',
     system_prompt:
       'You are a sharp analyst. Turn the research you are given into a concrete recommendation.',
-    model_name: 'gpt-5.4',
+    model_name: 'gpt-5.5',
     max_loops: 1,
   },
 ];

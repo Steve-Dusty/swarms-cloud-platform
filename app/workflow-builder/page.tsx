@@ -53,7 +53,7 @@ type DrawerMode = 'none' | 'node' | 'settings' | 'output' | 'code' | 'saved';
 function blankSpec(name: string): GraphAgentSpec {
   return {
     agent_name: name,
-    model_name: 'gpt-4.1',
+    model_name: 'gpt-5.4',
     role: 'worker',
     system_prompt: '',
     temperature: 0.5,
@@ -70,7 +70,7 @@ const INITIAL_NODES: AgentFlowNode[] = [
     data: {
       spec: {
         agent_name: 'ResearchAgent',
-        model_name: 'gpt-4.1',
+        model_name: 'claude-haiku-4-5',
         role: 'worker',
         system_prompt:
           'You are an expert researcher. Conduct thorough research and provide comprehensive findings.',
@@ -87,7 +87,7 @@ const INITIAL_NODES: AgentFlowNode[] = [
     data: {
       spec: {
         agent_name: 'AnalysisAgent',
-        model_name: 'gpt-4.1',
+        model_name: 'gpt-5.5',
         role: 'analyst',
         system_prompt:
           'You are an expert analyst. Analyze the provided research and extract key insights.',
