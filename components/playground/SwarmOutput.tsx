@@ -24,7 +24,7 @@ type Message = {
   content: string;
 };
 
-function looksLikeMessageList(value: unknown): value is Message[] {
+export function looksLikeMessageList(value: unknown): value is Message[] {
   if (!Array.isArray(value) || value.length === 0) return false;
   return value.every(
     (m) =>
@@ -36,7 +36,7 @@ function looksLikeMessageList(value: unknown): value is Message[] {
   );
 }
 
-function normalizeMessage(raw: unknown): Message {
+export function normalizeMessage(raw: unknown): Message {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<
     string,
     unknown
