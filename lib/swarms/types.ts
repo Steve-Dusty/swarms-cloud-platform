@@ -316,3 +316,18 @@ export function swarmRunPayload(
 
   return payload;
 }
+
+/**
+ * Parse a positive integer out of an `<input type="number">` value.
+ *
+ * `parseInt(v) || fallback` looks like a guard but is not one: `0` and `NaN`
+ * are falsy so they take the fallback, while `-5` is truthy and passes
+ * straight through. `min` on the input only governs validity styling and the
+ * steppers, so a typed or pasted negative reaches the request — where a
+ * non-positive `max_loops` runs zero iterations and is still billed the
+ * per-agent fee.
+ */
+export function positiveInt(value: string, fallback: number): number {
+  const n = Math.floor(Number(value));
+  return Number.isFinite(n) && n >= 1 ? n : fallback;
+}

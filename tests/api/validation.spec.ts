@@ -62,3 +62,33 @@ test.describe('API input validation', () => {
     expect(res.status()).toBe(400);
   });
 });
+
+/**
+ * Non-positive agent numbers must not reach the API.
+ *
+ * `parseInt(v) || fallback` reads as a guard but is not one: `0` and `NaN`
+ * are falsy and take the fallback, while `-5` is truthy and passes through.
+ * `min` on `<input type="number">` only drives validity styling and the
+ * steppers. A non-positive `max_loops` runs zero iterations server-side and
+ * is still billed the per-agent fee.
+ */
+import { positiveInt } from '../../lib/swarms/types';
+
+test.describe('positive integer coercion', () => {
+  test('negatives and zero fall back; valid numbers pass', () => {
+    expect(positiveInt('-5', 1)).toBe(1);
+    expect(positiveInt('-1', 1)).toBe(1);
+    expect(positiveInt('0', 1)).toBe(1);
+    expect(positiveInt('', 1)).toBe(1);
+    expect(positiveInt('abc', 8192)).toBe(8192);
+
+    expect(positiveInt('3', 1)).toBe(3);
+    expect(positiveInt('16000', 8192)).toBe(16000);
+  });
+
+  test('the old expression is what let negatives through', () => {
+    // Pinning the bug this replaces, so nobody reintroduces the idiom.
+    expect(parseInt('-5') || 1).toBe(-5);
+    expect(positiveInt('-5', 1)).toBe(1);
+  });
+});

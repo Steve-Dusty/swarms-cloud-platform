@@ -5,6 +5,7 @@ import { AgentConfig, MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Save, X } from 'lucide-react';
+import { positiveInt } from '@/lib/swarms/types';
 
 interface AgentConfigFormProps {
   initialConfig?: Partial<AgentConfig>;
@@ -130,7 +131,7 @@ export function AgentConfigForm({
           label="Max loops"
           type="number"
           value={config.max_loops}
-          onChange={(e) => setConfig({ ...config, max_loops: parseInt(e.target.value) || 1 })}
+          onChange={(e) => setConfig({ ...config, max_loops: positiveInt(e.target.value, 1) })}
           error={errors.max_loops}
           min={1}
           max={100}
@@ -139,7 +140,7 @@ export function AgentConfigForm({
           label="Max tokens"
           type="number"
           value={config.max_tokens}
-          onChange={(e) => setConfig({ ...config, max_tokens: parseInt(e.target.value) || 8192 })}
+          onChange={(e) => setConfig({ ...config, max_tokens: positiveInt(e.target.value, 8192) })}
           error={errors.max_tokens}
           min={1}
           max={100000}
