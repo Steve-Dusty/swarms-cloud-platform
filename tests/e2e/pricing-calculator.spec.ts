@@ -58,4 +58,16 @@ test.describe('Pricing calculator', () => {
     await fieldSelect(page, /endpoint/i).selectOption('agent');
     await expect(fieldToggle(page, /night-time discount/i)).toBeDisabled();
   });
+
+  test('a negative field cannot produce a negative quote', async ({ page }) => {
+    // `min={0}` on <input type="number"> only governs browser validity and
+    // the steppers — a typed value still reaches onChange. Before clamping,
+    // "-5000" agents quoted roughly -$50.
+    const agentsField = fieldInput(page, /agents \/ request/i);
+    await agentsField.fill('-5000');
+    await agentsField.blur();
+
+    await expect(agentsField).toHaveValue('0');
+    await expect(page.getByText(/-\$/)).toHaveCount(0);
+  });
 });

@@ -544,8 +544,16 @@ function NumberInput({
       step={step}
       disabled={disabled}
       onChange={(e) => {
+        const floor = min ?? 0;
         const n = Number(e.target.value);
-        onChange(Number.isFinite(n) ? n : 0);
+        if (!Number.isFinite(n)) return onChange(floor);
+        // `min` on <input type="number"> only drives browser validity
+        // styling and the stepper buttons — a typed or pasted value still
+        // arrives here unclamped. Without this, "-5" agents quoted a
+        // negative price. Clamping here covers every field at once; the
+        // calculator already had to special-case `requests` for exactly
+        // this reason.
+        onChange(Math.max(floor, n));
       }}
       className="w-full h-9 px-3 rounded-md border border-border bg-input text-foreground text-sm tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
     />
