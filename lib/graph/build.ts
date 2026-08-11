@@ -45,13 +45,20 @@ export function buildGraphPayload(
       agent_name: s.agent_name.trim(),
       model_name: s.model_name?.trim() || 'gpt-4.1',
       role: s.role || 'worker',
+      // Clamp, don't just type-check: a number reached here straight from a
+      // <input type="number">, where `min` is advisory and a typed "-5"
+      // arrives intact. The API bills the per-agent fee and then runs zero
+      // iterations for a non-positive max_loops.
       max_loops:
         s.max_loops === 'auto'
           ? 'auto'
-          : typeof s.max_loops === 'number'
-          ? s.max_loops
+          : typeof s.max_loops === 'number' && s.max_loops >= 1
+          ? Math.floor(s.max_loops)
           : 1,
-      max_tokens: typeof s.max_tokens === 'number' ? s.max_tokens : 8192,
+      max_tokens:
+        typeof s.max_tokens === 'number' && s.max_tokens >= 1
+          ? Math.floor(s.max_tokens)
+          : 8192,
     };
     if (s.description?.trim()) a.description = s.description.trim();
     if (s.system_prompt?.trim()) a.system_prompt = s.system_prompt.trim();

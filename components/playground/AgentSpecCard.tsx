@@ -5,6 +5,7 @@ import { SwarmAgentSpec } from '@/types/api';
 import { MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
 import { Button } from '@/components/ui/Button';
 import { GripVertical, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { positiveInt } from '@/lib/swarms/types';
 
 interface AgentSpecCardProps {
   index: number;
@@ -141,7 +142,7 @@ export function AgentSpecCard({
                 min={1}
                 value={typeof agent.max_loops === 'number' ? agent.max_loops : 1}
                 onChange={(e) =>
-                  update({ max_loops: parseInt(e.target.value) || 1 })
+                  update({ max_loops: positiveInt(e.target.value, 1) })
                 }
                 className={inputBase}
               />
@@ -153,7 +154,7 @@ export function AgentSpecCard({
                 min={1}
                 value={agent.max_tokens ?? 8192}
                 onChange={(e) =>
-                  update({ max_tokens: parseInt(e.target.value) || 8192 })
+                  update({ max_tokens: positiveInt(e.target.value, 8192) })
                 }
                 className={inputBase}
               />
