@@ -14,12 +14,14 @@ import {
   useOnboardingStore,
   type OnboardingStep,
 } from '@/lib/store/onboarding-store';
+import { PlanSelectModal } from '@/components/onboarding/PlanSelectModal';
 import {
   ArrowRight,
   BookOpen,
   Bot,
   Boxes,
   Check,
+  Crown,
   KeyRound,
   Rocket,
   Terminal,
@@ -65,19 +67,26 @@ const STEPS: {
   },
   {
     step: 2,
+    title: 'Choose your plan',
+    description:
+      'Start free, or unlock premium endpoints and higher limits with Pro or Premium.',
+    icon: Crown,
+  },
+  {
+    step: 3,
     title: 'Find your models',
     description:
       'Browse the catalog and pick the models your agents will run on.',
     icon: Boxes,
   },
   {
-    step: 3,
+    step: 4,
     title: 'Try the playground',
     description: 'Configure and run your first agent right from the browser.',
     icon: Terminal,
   },
   {
-    step: 4,
+    step: 5,
     title: 'Keep exploring',
     description: 'Discover agents, workflows, and the docs.',
     icon: Rocket,
@@ -204,8 +213,17 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
         </div>
       </Modal>
 
-      {/* Steps 1–3: compact progress card */}
-      {welcomeSeen && step < 4 && (
+      {/* Step 2: plan selection popup. Paid plans advance before the Stripe
+          redirect so the persisted tour resumes at "find your models" when
+          checkout brings the user back. */}
+      <PlanSelectModal
+        isOpen={welcomeSeen && step === 2}
+        onContinueFree={() => advance(3)}
+        onBeforeCheckoutRedirect={() => advance(3)}
+      />
+
+      {/* Steps 1, 3, 4: compact progress card (step 2 is the plan modal) */}
+      {welcomeSeen && step !== 2 && step < 5 && (
         <StepCard
           step={step}
           pathname={pathname}
@@ -215,9 +233,9 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
         />
       )}
 
-      {/* Step 4: final modal */}
+      {/* Step 5: final modal */}
       <Modal
-        isOpen={step === 4}
+        isOpen={step === 5}
         onClose={complete}
         title="You're all set"
         footer={
@@ -242,6 +260,10 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
             <p className="flex items-center gap-2 text-sm text-foreground">
               <Check className="w-4 h-4 text-success flex-shrink-0" />
               API key created
+            </p>
+            <p className="flex items-center gap-2 text-sm text-foreground">
+              <Check className="w-4 h-4 text-success flex-shrink-0" />
+              Plan chosen
             </p>
             <p className="flex items-center gap-2 text-sm text-foreground">
               <Check className="w-4 h-4 text-success flex-shrink-0" />
@@ -351,16 +373,16 @@ function stepCardContent(
       action: { label: 'Go to API keys', icon: KeyRound, run: 'navigate', to: '/api-keys' },
     };
   }
-  if (step === 2) {
+  if (step === 3) {
     if (pathname === '/models' || pathname.startsWith('/models/')) {
       return {
         title: 'Find your favorite models',
         body: 'Browse the catalog and open a few models that fit your use case — your agents can run on any of them.',
-        action: { label: 'Next: the playground', icon: ArrowRight, run: 'advance', to: 3 },
+        action: { label: 'Next: the playground', icon: ArrowRight, run: 'advance', to: 4 },
       };
     }
     return {
-      title: 'Key created — nice!',
+      title: 'Plan chosen — nice!',
       body: 'Next: browse the model catalog and find the models you want your agents to use.',
       action: { label: 'Browse the models', icon: Boxes, run: 'navigate', to: '/models' },
     };
@@ -369,7 +391,7 @@ function stepCardContent(
     return {
       title: 'Run your first agent',
       body: 'Pick one of the models you liked, give the agent a task, and run it. Finish the tour whenever you’re ready.',
-      action: { label: 'Finish tour', icon: Check, run: 'advance', to: 4 },
+      action: { label: 'Finish tour', icon: Check, run: 'advance', to: 5 },
     };
   }
   return {

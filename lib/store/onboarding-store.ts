@@ -17,10 +17,10 @@ export const API_KEY_CREATED_EVENT = 'swarms:api-key-created';
 export type OnboardingStatus = 'unseen' | 'active' | 'completed' | 'dismissed';
 
 /**
- * 1 = create an API key, 2 = find your models, 3 = try the playground,
- * 4 = final "keep exploring" modal.
+ * 1 = create an API key, 2 = choose your plan, 3 = find your models,
+ * 4 = try the playground, 5 = final "keep exploring" modal.
  */
-export type OnboardingStep = 1 | 2 | 3 | 4;
+export type OnboardingStep = 1 | 2 | 3 | 4 | 5;
 
 interface OnboardingStore {
   status: OnboardingStatus;
@@ -76,7 +76,17 @@ export const useOnboardingStore = create<OnboardingStore>()(
     }),
     {
       name: 'onboarding-store',
-      version: 1,
+      version: 2,
+      // v1 had four steps (key, models, playground, done); v2 inserts "choose
+      // your plan" as step 2. Anyone past the key step shifts forward one so
+      // they don't get the plan modal mid-tour retroactively.
+      migrate: (persisted, version) => {
+        const state = persisted as { step?: number } & Record<string, unknown>;
+        if (version < 2 && typeof state.step === 'number' && state.step >= 2) {
+          return { ...state, step: Math.min(state.step + 1, 5) };
+        }
+        return state;
+      },
     }
   )
 );

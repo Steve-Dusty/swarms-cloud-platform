@@ -101,6 +101,26 @@ export async function signInWithPhantom(): Promise<void> {
   });
 
   if (error) {
-    throw new Error(error.message || 'Wallet sign-in failed.');
+    throw new Error(mapWeb3AuthError(error.message));
   }
+}
+
+/**
+ * Translate known Supabase Auth (GoTrue) Web3 rejections into actionable
+ * copy. The signed message embeds the page origin as its URI, and the server
+ * rejects any origin missing from the project's Site URL / Redirect URLs
+ * allow list with "…URI which is not allowed on this server, message was
+ * signed for another app" — cryptic for users, and for admins the fix lives
+ * in the Supabase dashboard, not the wallet.
+ */
+function mapWeb3AuthError(message: string | undefined): string {
+  if (!message) return 'Wallet sign-in failed.';
+  if (/URI which is not allowed|signed for another app/i.test(message)) {
+    return (
+      'Wallet sign-in is not authorized for this web address yet. ' +
+      `Site admins: add ${window.location.origin} to the Supabase Auth ` +
+      'allow list (Authentication → URL Configuration → Redirect URLs).'
+    );
+  }
+  return message;
 }
