@@ -7,6 +7,7 @@ import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { useCredits } from '@/lib/hooks/useCredits';
 import { useProfile, getInitials } from '@/lib/hooks/useProfile';
 import { BillingSection } from '@/components/settings/BillingSection';
+import { ProfileDetailsForm } from '@/components/settings/ProfileDetailsForm';
 import { signOutAction } from '@/lib/auth/actions';
 import { clearUserScopedStorage } from '@/lib/auth/client-storage';
 import { useOnboardingStore } from '@/lib/store/onboarding-store';
@@ -25,7 +26,12 @@ import {
 export default function SettingsPage() {
   const { credits, isLoading: creditsLoading, error: creditsError, refetch: refetchCredits } =
     useCredits();
-  const { profile, isLoading: profileLoading, error: profileError } = useProfile();
+  const {
+    profile,
+    isLoading: profileLoading,
+    error: profileError,
+    refetch: refetchProfile,
+  } = useProfile();
 
   const [isSigningOut, startSignOut] = useTransition();
   const restartOnboarding = useOnboardingStore((s) => s.restart);
@@ -93,6 +99,7 @@ export default function SettingsPage() {
                   </p>
                 </div>
               ) : (
+                <>
                 <div className="flex items-center gap-4">
                   {profile.avatar_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -135,6 +142,8 @@ export default function SettingsPage() {
                     )}
                   </div>
                 </div>
+                <ProfileDetailsForm profile={profile} onSaved={refetchProfile} />
+                </>
               )}
             </div>
           </section>
