@@ -46,7 +46,10 @@ export async function POST(request: NextRequest) {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
-      customer_email: user.email ?? undefined,
+      // Wallet sign-ins (Phantom) have an EMPTY-STRING email, and `'' ?? x`
+      // keeps the empty string — Stripe rejects customer_email: "". Omit the
+      // field entirely so Checkout collects an email on the payment page.
+      customer_email: user.email?.trim() || undefined,
       line_items: [{ price: priceId, quantity: 1 }],
       client_reference_id: user.id,
       // Persisted on the subscription so the webhook can map it back to the user.
