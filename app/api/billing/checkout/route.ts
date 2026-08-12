@@ -76,10 +76,8 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
-    if (
-      type === 'StripeInvalidRequestError' &&
-      (error as { code?: string })?.code === 'resource_missing'
-    ) {
+    const code = (error as { code?: string })?.code;
+    if (type === 'StripeInvalidRequestError' && code === 'resource_missing') {
       return NextResponse.json(
         {
           error: `Billing is misconfigured on this deployment: the Stripe price for the ${body.plan} plan does not exist in this Stripe account/mode.`,
@@ -87,9 +85,25 @@ export async function POST(request: NextRequest) {
         { status: 503 }
       );
     }
+    if (type === 'StripePermissionError') {
+      return NextResponse.json(
+        {
+          error:
+            'Billing is misconfigured on this deployment: the Stripe key does not have permission to create Checkout Sessions. Site admins: use the full secret key (sk_live_…), not a restricted key, or grant the restricted key Checkout Sessions write access.',
+        },
+        { status: 503 }
+      );
+    }
 
+    // Unrecognized failure: keep the copy generic for users, but attach
+    // Stripe's error type/code (safe metadata, never secrets) so admins can
+    // diagnose from the browser's network tab without server log access.
     return NextResponse.json(
-      { error: 'Could not start checkout. Please try again.' },
+      {
+        error: 'Could not start checkout. Please try again.',
+        ...(type ? { stripe_error_type: type } : {}),
+        ...(code ? { stripe_error_code: code } : {}),
+      },
       { status: 500 }
     );
   }
