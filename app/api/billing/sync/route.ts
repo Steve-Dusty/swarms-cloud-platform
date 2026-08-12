@@ -29,31 +29,44 @@ export async function POST() {
     );
   }
 
-  if (!user.email || !user.email_confirmed_at) {
-    return NextResponse.json(
-      { error: 'Your account needs a confirmed email to match a Stripe customer.' },
-      { status: 400 }
-    );
-  }
-
   try {
-    const customers = await stripe.customers.list({ email: user.email, limit: 5 });
-
     let chosen: Stripe.Subscription | null = null;
-    for (const customer of customers.data) {
-      const subs = await stripe.subscriptions.list({
-        customer: customer.id,
-        status: 'all',
+
+    // Wallet-only sign-ins (e.g. Phantom) have no email, so match by the
+    // supabase_user_id metadata stamped on every subscription at Checkout.
+    // This also covers accounts whose Stripe email differs from their login.
+    try {
+      const found = await stripe.subscriptions.search({
+        query: `metadata['supabase_user_id']:'${user.id}'`,
         limit: 20,
       });
-      const activeSub = subs.data.find(
-        (s) => s.status === 'active' || s.status === 'trialing'
-      );
-      if (activeSub) {
-        chosen = activeSub;
-        break;
+      chosen =
+        found.data.find(
+          (s) => s.status === 'active' || s.status === 'trialing'
+        ) ??
+        found.data[0] ??
+        null;
+    } catch {
+      // Search API unavailable on some accounts — fall through to email.
+    }
+
+    if (!chosen && user.email && user.email_confirmed_at) {
+      const customers = await stripe.customers.list({ email: user.email, limit: 5 });
+      for (const customer of customers.data) {
+        const subs = await stripe.subscriptions.list({
+          customer: customer.id,
+          status: 'all',
+          limit: 20,
+        });
+        const activeSub = subs.data.find(
+          (s) => s.status === 'active' || s.status === 'trialing'
+        );
+        if (activeSub) {
+          chosen = activeSub;
+          break;
+        }
+        if (!chosen && subs.data[0]) chosen = subs.data[0];
       }
-      if (!chosen && subs.data[0]) chosen = subs.data[0];
     }
 
     if (chosen) {
