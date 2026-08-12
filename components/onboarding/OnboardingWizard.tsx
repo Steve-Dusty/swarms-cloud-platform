@@ -15,13 +15,13 @@ import {
   type OnboardingStep,
 } from '@/lib/store/onboarding-store';
 import { PlanSelectModal } from '@/components/onboarding/PlanSelectModal';
+import { useSubscription } from '@/lib/hooks/useSubscription';
 import {
   ArrowRight,
   BookOpen,
   Bot,
   Boxes,
   Check,
-  Crown,
   KeyRound,
   Rocket,
   Terminal,
@@ -67,26 +67,19 @@ const STEPS: {
   },
   {
     step: 2,
-    title: 'Choose your plan',
-    description:
-      'Start free, or unlock premium endpoints and higher limits with Pro or Premium.',
-    icon: Crown,
-  },
-  {
-    step: 3,
     title: 'Find your models',
     description:
       'Browse the catalog and pick the models your agents will run on.',
     icon: Boxes,
   },
   {
-    step: 4,
+    step: 3,
     title: 'Try the playground',
     description: 'Configure and run your first agent right from the browser.',
     icon: Terminal,
   },
   {
-    step: 5,
+    step: 4,
     title: 'Keep exploring',
     description: 'Discover agents, workflows, and the docs.',
     icon: Rocket,
@@ -121,9 +114,45 @@ function OnboardingController({ pathname }: { pathname: string }) {
   // previous account's progress on this browser never applies.
   if (isLoading || !profile || storedUserId !== profile.id) return null;
 
-  if (status === 'unseen') return <EligibilityCheck />;
-  if (status === 'active') return <OnboardingFlow pathname={pathname} />;
-  return null;
+  return (
+    <>
+      {status === 'unseen' && <EligibilityCheck />}
+      {status === 'active' && <OnboardingFlow pathname={pathname} />}
+      {/* One-time plan upsell, queued when the tour ends or is clicked away. */}
+      <PlanPromptWatcher />
+    </>
+  );
+}
+
+/**
+ * Shows the plan-selection popup exactly once after the tour finishes or is
+ * dismissed. Accounts already on a paid plan never see it: the prompt
+ * resolves silently as soon as the subscription check comes back paid.
+ */
+function PlanPromptWatcher() {
+  const planPrompt = useOnboardingStore((s) => s.planPrompt);
+  const resolvePlanPrompt = useOnboardingStore((s) => s.resolvePlanPrompt);
+
+  if (planPrompt !== 'pending') return null;
+  return <PlanPromptGate onResolve={resolvePlanPrompt} />;
+}
+
+function PlanPromptGate({ onResolve }: { onResolve: () => void }) {
+  const { data, isLoading } = useSubscription();
+  const alreadyPaid = Boolean(data?.plan);
+
+  useEffect(() => {
+    if (!isLoading && alreadyPaid) onResolve();
+  }, [isLoading, alreadyPaid, onResolve]);
+
+  if (isLoading || alreadyPaid) return null;
+  return (
+    <PlanSelectModal
+      isOpen
+      onContinueFree={onResolve}
+      onBeforeCheckoutRedirect={onResolve}
+    />
+  );
 }
 
 /**
@@ -161,6 +190,18 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
   const advance = useOnboardingStore((s) => s.advance);
   const dismiss = useOnboardingStore((s) => s.dismiss);
   const complete = useOnboardingStore((s) => s.complete);
+  const requestPlanPrompt = useOnboardingStore((s) => s.requestPlanPrompt);
+
+  // Ending the tour either way queues the one-time plan upsell
+  // (see PlanPromptWatcher).
+  const dismissTour = () => {
+    dismiss();
+    requestPlanPrompt();
+  };
+  const completeTour = () => {
+    complete();
+    requestPlanPrompt();
+  };
 
   return (
     <>
@@ -169,11 +210,11 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
       {/* Step 0: intro modal */}
       <Modal
         isOpen={!welcomeSeen && step === 1}
-        onClose={dismiss}
+        onClose={dismissTour}
         title="Welcome to Swarms Cloud"
         footer={
           <>
-            <Button variant="outline" size="md" onClick={dismiss}>
+            <Button variant="outline" size="md" onClick={dismissTour}>
               Skip tour
             </Button>
             <Button
@@ -213,30 +254,21 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
         </div>
       </Modal>
 
-      {/* Step 2: plan selection popup. Paid plans advance before the Stripe
-          redirect so the persisted tour resumes at "find your models" when
-          checkout brings the user back. */}
-      <PlanSelectModal
-        isOpen={welcomeSeen && step === 2}
-        onContinueFree={() => advance(3)}
-        onBeforeCheckoutRedirect={() => advance(3)}
-      />
-
-      {/* Steps 1, 3, 4: compact progress card (step 2 is the plan modal) */}
-      {welcomeSeen && step !== 2 && step < 5 && (
+      {/* Steps 1–3: compact progress card */}
+      {welcomeSeen && step < 4 && (
         <StepCard
           step={step}
           pathname={pathname}
-          onDismiss={dismiss}
+          onDismiss={dismissTour}
           onNavigate={(path) => router.push(path)}
           onAdvance={advance}
         />
       )}
 
-      {/* Step 5: final modal */}
+      {/* Step 4: final modal */}
       <Modal
-        isOpen={step === 5}
-        onClose={complete}
+        isOpen={step === 4}
+        onClose={completeTour}
         title="You're all set"
         footer={
           <>
@@ -248,7 +280,7 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
               <BookOpen className="w-3.5 h-3.5" />
               Read the docs
             </Button>
-            <Button variant="primary" size="md" onClick={complete}>
+            <Button variant="primary" size="md" onClick={completeTour}>
               <Rocket className="w-3.5 h-3.5" />
               Keep exploring
             </Button>
@@ -260,10 +292,6 @@ function OnboardingFlow({ pathname }: { pathname: string }) {
             <p className="flex items-center gap-2 text-sm text-foreground">
               <Check className="w-4 h-4 text-success flex-shrink-0" />
               API key created
-            </p>
-            <p className="flex items-center gap-2 text-sm text-foreground">
-              <Check className="w-4 h-4 text-success flex-shrink-0" />
-              Plan chosen
             </p>
             <p className="flex items-center gap-2 text-sm text-foreground">
               <Check className="w-4 h-4 text-success flex-shrink-0" />
@@ -373,16 +401,16 @@ function stepCardContent(
       action: { label: 'Go to API keys', icon: KeyRound, run: 'navigate', to: '/api-keys' },
     };
   }
-  if (step === 3) {
+  if (step === 2) {
     if (pathname === '/models' || pathname.startsWith('/models/')) {
       return {
         title: 'Find your favorite models',
         body: 'Browse the catalog and open a few models that fit your use case — your agents can run on any of them.',
-        action: { label: 'Next: the playground', icon: ArrowRight, run: 'advance', to: 4 },
+        action: { label: 'Next: the playground', icon: ArrowRight, run: 'advance', to: 3 },
       };
     }
     return {
-      title: 'Plan chosen — nice!',
+      title: 'Key created — nice!',
       body: 'Next: browse the model catalog and find the models you want your agents to use.',
       action: { label: 'Browse the models', icon: Boxes, run: 'navigate', to: '/models' },
     };
@@ -391,7 +419,7 @@ function stepCardContent(
     return {
       title: 'Run your first agent',
       body: 'Pick one of the models you liked, give the agent a task, and run it. Finish the tour whenever you’re ready.',
-      action: { label: 'Finish tour', icon: Check, run: 'advance', to: 5 },
+      action: { label: 'Finish tour', icon: Check, run: 'advance', to: 4 },
     };
   }
   return {

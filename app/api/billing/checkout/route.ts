@@ -62,6 +62,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ url: session.url });
   } catch (error) {
     console.error('[api/billing/checkout]', error);
+
+    // Configuration problems (expired/rolled API key, price id missing from
+    // the Stripe account) are not transient — surface them as such instead of
+    // a generic "try again" 500.
+    const type = (error as { type?: string })?.type;
+    if (type === 'StripeAuthenticationError') {
+      return NextResponse.json(
+        {
+          error:
+            'Billing is misconfigured on this deployment: Stripe rejected the API key (expired or revoked). Site admins: roll the key in the Stripe dashboard and update STRIPE_SECRET_KEY.',
+        },
+        { status: 503 }
+      );
+    }
+    if (
+      type === 'StripeInvalidRequestError' &&
+      (error as { code?: string })?.code === 'resource_missing'
+    ) {
+      return NextResponse.json(
+        {
+          error: `Billing is misconfigured on this deployment: the Stripe price for the ${body.plan} plan does not exist in this Stripe account/mode.`,
+        },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
       { error: 'Could not start checkout. Please try again.' },
       { status: 500 }

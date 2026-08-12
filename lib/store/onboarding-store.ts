@@ -17,10 +17,20 @@ export const API_KEY_CREATED_EVENT = 'swarms:api-key-created';
 export type OnboardingStatus = 'unseen' | 'active' | 'completed' | 'dismissed';
 
 /**
- * 1 = create an API key, 2 = choose your plan, 3 = find your models,
- * 4 = try the playground, 5 = final "keep exploring" modal.
+ * 1 = create an API key, 2 = find your models, 3 = try the playground,
+ * 4 = final "keep exploring" modal.
  */
-export type OnboardingStep = 1 | 2 | 3 | 4 | 5;
+export type OnboardingStep = 1 | 2 | 3 | 4;
+
+/**
+ * Post-tour plan upsell:
+ * - 'unseen'  → never requested; existing accounts that skip the tour via the
+ *               eligibility check stay here forever.
+ * - 'pending' → the tour just finished (or was clicked away); show the plan
+ *               modal once.
+ * - 'done'    → shown and answered (or the user is already on a paid plan).
+ */
+export type PlanPromptState = 'unseen' | 'pending' | 'done';
 
 interface OnboardingStore {
   status: OnboardingStatus;
@@ -29,6 +39,7 @@ interface OnboardingStore {
   welcomeSeen: boolean;
   /** Supabase user id the persisted state belongs to. */
   userId: string | null;
+  planPrompt: PlanPromptState;
 
   /**
    * Bind the store to the signed-in user. Switching accounts (even without a
@@ -44,6 +55,10 @@ interface OnboardingStore {
   markWelcomeSeen: () => void;
   dismiss: () => void;
   complete: () => void;
+  /** Queue the one-time plan upsell; no-op once it has already been shown. */
+  requestPlanPrompt: () => void;
+  /** The upsell was answered (or suppressed); never show it again. */
+  resolvePlanPrompt: () => void;
 }
 
 export const useOnboardingStore = create<OnboardingStore>()(
@@ -53,12 +68,19 @@ export const useOnboardingStore = create<OnboardingStore>()(
       step: 1,
       welcomeSeen: false,
       userId: null,
+      planPrompt: 'unseen',
 
       syncUser: (userId) =>
         set((state) =>
           state.userId === userId
             ? state
-            : { userId, status: 'unseen', step: 1, welcomeSeen: false },
+            : {
+                userId,
+                status: 'unseen',
+                step: 1,
+                welcomeSeen: false,
+                planPrompt: 'unseen',
+              },
         ),
 
       start: () => set({ status: 'active', step: 1, welcomeSeen: false }),
@@ -73,17 +95,24 @@ export const useOnboardingStore = create<OnboardingStore>()(
       dismiss: () => set({ status: 'dismissed' }),
 
       complete: () => set({ status: 'completed' }),
+
+      requestPlanPrompt: () =>
+        set((state) =>
+          state.planPrompt === 'unseen' ? { planPrompt: 'pending' } : state,
+        ),
+
+      resolvePlanPrompt: () => set({ planPrompt: 'done' }),
     }),
     {
       name: 'onboarding-store',
-      version: 2,
-      // v1 had four steps (key, models, playground, done); v2 inserts "choose
-      // your plan" as step 2. Anyone past the key step shifts forward one so
-      // they don't get the plan modal mid-tour retroactively.
-      migrate: (persisted, version) => {
+      version: 3,
+      // v2 briefly shipped a five-step tour with an in-tour plan step; the
+      // plan prompt now lives after the tour, so clamp any persisted step
+      // back into the four-step range. v1 states pass through unchanged.
+      migrate: (persisted) => {
         const state = persisted as { step?: number } & Record<string, unknown>;
-        if (version < 2 && typeof state.step === 'number' && state.step >= 2) {
-          return { ...state, step: Math.min(state.step + 1, 5) };
+        if (typeof state.step === 'number' && state.step > 4) {
+          return { ...state, step: 4 };
         }
         return state;
       },
