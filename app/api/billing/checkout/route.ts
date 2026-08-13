@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getStripe } from '@/lib/billing/stripe';
 import { getAuthedUser } from '@/lib/billing/auth';
 import { isPlanId, priceIdForPlan } from '@/lib/billing/plans';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
 
@@ -39,6 +40,35 @@ export async function POST(request: NextRequest) {
       { error: `No Stripe price is configured for the ${body.plan} plan.` },
       { status: 503 }
     );
+  }
+
+  // Checkout always opens a *new* subscription, and passes customer_email
+  // rather than customer, so Stripe also mints a new Customer. Running it for
+  // someone who already subscribes leaves two subscriptions billing at once.
+  // Both persist as active (applySubscription upserts by Stripe id), while the
+  // cancel and subscription routes both read
+  // .order('created', desc).limit(1) — so only the newest is visible in
+  // Settings and only the newest can be cancelled. The older one keeps
+  // charging with no way to stop it from inside the app.
+  const admin = createAdminClient();
+  if (admin) {
+    const { data: existing } = await admin
+      .from('subscriptions')
+      .select('id')
+      .eq('user_id', user.id)
+      .in('status', ['active', 'trialing'])
+      .limit(1)
+      .maybeSingle();
+
+    if (existing?.id) {
+      return NextResponse.json(
+        {
+          error:
+            'You already have an active membership. Cancel it before starting a new one, so you are not billed for both.',
+        },
+        { status: 409 }
+      );
+    }
   }
 
   try {
