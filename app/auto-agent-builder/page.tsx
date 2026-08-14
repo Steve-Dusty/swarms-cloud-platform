@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { SnippetPreview } from '@/components/ui/SnippetPreview';
 import { apiFetch } from '@/lib/api/client-fetch';
 import { useUIStore } from '@/lib/store/ui-store';
+import { downloadCsv } from '@/lib/utils/csv';
 import { MODEL_OPTIONS } from '@/types/agent';
 import {
   AutoAgentBuilderInput,
@@ -50,17 +51,10 @@ function agentKwargs(agent: SwarmAgentSpec): Array<[string, unknown]> {
   );
 }
 
-function csvCell(value: unknown): string {
-  const s =
-    value == null
-      ? ''
-      : typeof value === 'object'
-        ? JSON.stringify(value)
-        : String(value);
-  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-function agentsToCsv(agents: SwarmAgentSpec[]): string {
+function agentsToCsvRows(agents: SwarmAgentSpec[]): {
+  columns: string[];
+  rows: unknown[][];
+} {
   const preferred = [
     'agent_name',
     'description',
@@ -82,10 +76,16 @@ function agentsToCsv(agents: SwarmAgentSpec[]): string {
     ...preferred.filter((k) => present.has(k)),
     ...Array.from(present).filter((k) => !preferred.includes(k)),
   ];
+  // Objects are serialised here; every other concern — RFC 4180 escaping and
+  // formula neutralisation — belongs to the shared toCsv, which this used to
+  // duplicate with quote-only escaping.
   const rows = agents.map((a) =>
-    columns.map((k) => csvCell((a as Record<string, unknown>)[k])).join(',')
+    columns.map((k) => {
+      const v = (a as Record<string, unknown>)[k];
+      return v != null && typeof v === 'object' ? JSON.stringify(v) : v;
+    })
   );
-  return [columns.join(','), ...rows].join('\r\n');
+  return { columns, rows };
 }
 
 export default function AutoAgentBuilderPage() {
@@ -435,18 +435,12 @@ function RosterOutput({ result }: { result: AutoAgentBuilderOutput }) {
           <button
             type="button"
             onClick={() => {
-              const blob = new Blob([agentsToCsv(agents)], {
-                type: 'text/csv;charset=utf-8',
-              });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `${(result.name || 'generated-agents')
+              const { columns, rows } = agentsToCsvRows(agents);
+              const filename = `${(result.name || 'generated-agents')
                 .replace(/[^\w-]+/g, '-')
                 .replace(/^-+|-+$/g, '')
                 .toLowerCase() || 'generated-agents'}.csv`;
-              a.click();
-              URL.revokeObjectURL(url);
+              downloadCsv(filename, columns, rows);
             }}
             className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
             title="Download the roster as a CSV file"

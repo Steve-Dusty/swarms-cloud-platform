@@ -14,7 +14,8 @@
     "test:e2e": "playwright test tests/e2e",
     "test:api": "playwright test tests/api",
     "test:ui": "playwright test --ui",
-    "test:report": "playwright show-report"
+    "test:report": "playwright show-report",
+    "test:unit": "PLAYWRIGHT_NO_SERVER=1 playwright test tests/unit"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

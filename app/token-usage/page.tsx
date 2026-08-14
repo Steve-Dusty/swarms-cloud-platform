@@ -8,6 +8,7 @@ import {
   ChartSeries,
 } from '@/components/usage/TokenUsageChart';
 import { DateRangeCalendar } from '@/components/usage/DateRangeCalendar';
+import { downloadCsv } from '@/lib/utils/csv';
 import {
   CalendarDays,
   ChevronDown,
@@ -440,19 +441,14 @@ export default function TokenUsagePage() {
       ...b.values.map((v) => String(v)),
       String(b.values.reduce((sum, v) => sum + v, 0)),
     ]);
-    const csv = [header, ...rows]
-      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download =
+    // Shared utility, so this export gets the same formula neutralisation as
+    // /history. The quote-only escaping this replaces left a period label
+    // beginning `=`, `+`, `@`, tab or CR executable on open.
+    const filename =
       view === 'range' && rangeEnd
         ? `token-usage-${anchor.toISOString().slice(0, 10)}_${rangeEnd.toISOString().slice(0, 10)}.csv`
         : `token-usage-${view}-${anchor.toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(filename, header, rows);
   };
 
   return (
