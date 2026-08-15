@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
           'X-Cache-Expires-In': String(
             Math.max(0, Math.floor((cached.expiresAt - now) / 1000))
           ),
-          'Cache-Control': `public, max-age=${TEN_HOURS_SECONDS}`,
+          'Cache-Control': `private, max-age=${TEN_HOURS_SECONDS}`,
         },
       });
     }
@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
       headers: {
         'X-Cache': 'MISS',
         'X-Cache-Expires-In': String(TEN_HOURS_SECONDS),
-        'Cache-Control': `public, max-age=${TEN_HOURS_SECONDS}`,
+        'Cache-Control': `private, max-age=${TEN_HOURS_SECONDS}`,
       },
     });
   } catch (error) {
