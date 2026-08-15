@@ -17,6 +17,7 @@ import {
   DollarSign,
   Sparkles,
 } from 'lucide-react';
+import { clamp01, positiveInt } from '@/lib/swarms/types';
 
 export type CompareStatus = 'idle' | 'running' | 'success' | 'error';
 
@@ -37,6 +38,9 @@ interface CompareColumnProps {
   onRemove: () => void;
   onImport: () => void;
 }
+
+// Mirrors the effort levels the API accepts on AgentSpec.reasoning_effort.
+const REASONING_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 const fieldLabel =
   'text-[11px] font-medium text-muted-foreground uppercase tracking-wider';
@@ -230,7 +234,9 @@ export function CompareColumn({
                   min={1}
                   value={config.max_loops ?? 1}
                   onChange={(e) =>
-                    onChange({ max_loops: parseInt(e.target.value) || 1 })
+                    onChange({
+                      max_loops: positiveInt(e.target.value, 1),
+                    })
                   }
                   className={inputBase}
                 />
@@ -242,11 +248,97 @@ export function CompareColumn({
                   min={1}
                   value={config.max_tokens ?? 8192}
                   onChange={(e) =>
-                    onChange({ max_tokens: parseInt(e.target.value) || 8192 })
+                    onChange({
+                      max_tokens: positiveInt(e.target.value, 8192),
+                    })
                   }
                   className={inputBase}
                 />
               </div>
+              <div className="flex flex-col gap-1.5">
+                <label className={fieldLabel}>Top P</label>
+                <input
+                  type="number"
+                  step="0.05"
+                  min={0}
+                  max={1}
+                  value={config.top_p ?? 1}
+                  onChange={(e) =>
+                    onChange({
+                      top_p: clamp01(e.target.value, 1),
+                    })
+                  }
+                  className={inputBase}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className={fieldLabel}>Reasoning effort</label>
+                <select
+                  value={config.reasoning_effort ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      reasoning_effort: e.target.value || undefined,
+                    })
+                  }
+                  className={inputBase}
+                >
+                  <option value="">provider default</option>
+                  {REASONING_EFFORTS.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label className={fieldLabel}>Thinking tokens</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={config.thinking_tokens ?? ''}
+                  placeholder="unset"
+                  onChange={(e) =>
+                    onChange({
+                      thinking_tokens: e.target.value
+                        ? positiveInt(e.target.value, 1024)
+                        : undefined,
+                    })
+                  }
+                  className={inputBase}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={config.reasoning_enabled ?? false}
+                  onChange={(e) =>
+                    onChange({ reasoning_enabled: e.target.checked })
+                  }
+                />
+                Reasoning enabled
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={config.auto_generate_prompt ?? false}
+                  onChange={(e) =>
+                    onChange({ auto_generate_prompt: e.target.checked })
+                  }
+                />
+                Auto-generate prompt
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={config.dynamic_temperature_enabled ?? false}
+                  onChange={(e) =>
+                    onChange({
+                      dynamic_temperature_enabled: e.target.checked,
+                    })
+                  }
+                />
+                Dynamic temperature
+              </label>
             </div>
           )}
         </div>

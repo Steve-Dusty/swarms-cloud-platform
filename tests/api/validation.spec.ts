@@ -72,7 +72,7 @@ test.describe('API input validation', () => {
  * steppers. A non-positive `max_loops` runs zero iterations server-side and
  * is still billed the per-agent fee.
  */
-import { positiveInt } from '../../lib/swarms/types';
+import { clamp01, positiveInt } from '../../lib/swarms/types';
 
 test.describe('positive integer coercion', () => {
   test('negatives and zero fall back; valid numbers pass', () => {
@@ -90,5 +90,38 @@ test.describe('positive integer coercion', () => {
     // Pinning the bug this replaces, so nobody reintroduces the idiom.
     expect(parseInt('-5') || 1).toBe(-5);
     expect(positiveInt('-5', 1)).toBe(1);
+  });
+});
+
+/**
+ * Compare-page agent editor (#142) and the clamp it was missing.
+ *
+ * `/compare` kept the `parseInt(v) || fallback` idiom that #131 replaced
+ * elsewhere, so a typed negative still reached the API from this page — where
+ * a non-positive `max_loops` runs zero iterations and is billed anyway.
+ */
+
+test.describe('compare editor parameter coercion', () => {
+  test('max_loops and max_tokens reject non-positive input', () => {
+    expect(positiveInt('-5', 1)).toBe(1);
+    expect(positiveInt('0', 1)).toBe(1);
+    expect(positiveInt('-100', 8192)).toBe(8192);
+    expect(positiveInt('3', 1)).toBe(3);
+
+    // The idiom this replaces is what let them through.
+    expect(parseInt('-5') || 1).toBe(-5);
+  });
+
+  test('top_p is clamped to 0..1 and an empty field means unset', () => {
+    expect(clamp01('0', 1)).toBe(0);     // 0 is a real value, not "falsy"
+    expect(clamp01('0.5', 1)).toBe(0.5);
+    expect(clamp01('5', 1)).toBe(1);     // out of range
+    expect(clamp01('-1', 1)).toBe(0);
+    expect(clamp01('', 1)).toBe(1);      // Number("") is 0, not NaN
+    expect(clamp01('abc', 1)).toBe(1);
+
+    // parseFloat(v) || fallback gets both ends wrong.
+    expect(parseFloat('0') || 1).toBe(1);
+    expect(parseFloat('5') || 1).toBe(5);
   });
 });
