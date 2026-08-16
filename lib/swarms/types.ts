@@ -331,3 +331,19 @@ export function positiveInt(value: string, fallback: number): number {
   const n = Math.floor(Number(value));
   return Number.isFinite(n) && n >= 1 ? n : fallback;
 }
+
+/**
+ * Parse a 0..1 probability out of an `<input type="number">` value.
+ *
+ * `parseFloat(v) || fallback` is not a guard here: `0` is a legitimate value
+ * and falsy, so it would silently become the fallback, while an out-of-range
+ * `5` would pass through to the API.
+ */
+export function clamp01(value: string, fallback: number): number {
+  // Number("") is 0, not NaN, so an empty field would otherwise read as a
+  // deliberate 0 rather than "unset".
+  if (value.trim() === "") return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(1, Math.max(0, n));
+}

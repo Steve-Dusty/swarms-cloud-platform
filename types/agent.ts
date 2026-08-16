@@ -12,6 +12,13 @@ export interface AgentConfig {
   streaming_on?: boolean;
   dynamic_temperature_enabled?: boolean;
   tool_call_summary?: boolean;
+  // Sampling / reasoning knobs the API accepts on AgentSpec. Without these
+  // in the local type, a config carrying them is silently dropped on import
+  // and cannot be compared across columns (#142).
+  top_p?: number;
+  reasoning_effort?: string;
+  reasoning_enabled?: boolean;
+  thinking_tokens?: number;
 }
 
 // Agent execution request
