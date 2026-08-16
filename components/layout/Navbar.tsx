@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useUIStore } from '@/lib/store/ui-store';
 import { useAgentStore } from '@/lib/store/agent-store';
 import { useRecentApps } from '@/lib/hooks/useRecentApps';
 import { useIsHydrated } from '@/lib/hooks/useIsHydrated';
@@ -14,7 +13,6 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 import { NavSearch } from './NavSearch';
 import { AccountMenu } from './AccountMenu';
 import {
-  PanelRightOpen,
   LayoutGrid,
   Bot,
   Hammer,
@@ -49,8 +47,6 @@ interface TabItem {
 
 export function Navbar() {
   const pathname = usePathname();
-  const sidebarOpen = useUIStore((state) => state.sidebarOpen);
-  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const agentsFromStore = useAgentStore((state) => state.agents);
   const hydrated = useIsHydrated();
   // /pricing renders this navbar for signed-out visitors, so the account area

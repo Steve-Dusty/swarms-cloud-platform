@@ -15,10 +15,6 @@ test.describe('Playground snippet preview', () => {
   test('shows the swarm completions endpoint and switches language tabs', async ({
     page,
   }) => {
-    const preview = page.getByRole('region', { name: /request preview/i }).or(
-      page.locator('text=/Request preview/i').locator('xpath=ancestor::div[1]')
-    );
-
     // Endpoint label appears somewhere in the preview header
     await expect(
       page.getByText('/v1/swarm/completions').first()

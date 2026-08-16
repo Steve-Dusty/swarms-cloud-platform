@@ -4,9 +4,7 @@ import React, { useMemo } from 'react';
 import { useAgents } from '@/lib/hooks/useAgents';
 import { Agent, KanbanStatus } from '@/types/agent';
 import { AgentCard } from './AgentCard';
-import { Card } from '@/components/ui/Card';
-import { useAgentStore } from '@/lib/store/agent-store';
-import { Plus, Circle, CheckCircle2, Play, Clock } from 'lucide-react';
+import { Circle, CheckCircle2, Play, Clock } from 'lucide-react';
 
 interface AgentKanbanProps {
   onCreateAgent?: () => void;
