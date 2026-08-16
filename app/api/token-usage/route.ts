@@ -104,13 +104,16 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    // `is_deleted` is nullable with default false; filter "not true" so both
-    // false and legacy NULL rows are kept (see lib/api/server-api-key.ts).
+    // Revoked keys are deliberately included. This list is the filter for the
+    // historical log query below, and swarms_api_logs rows are a record of
+    // money already spent — excluding a revoked key erases its past usage
+    // from the report rather than hiding a key you can still use. The
+    // `is_deleted` filter belongs in lib/api/server-api-key.ts, which picks a
+    // key to *use*; it was copied here along with its comment.
     const { data: keyRows, error: keysError } = await admin
       .from('swarms_cloud_api_keys')
       .select('id, name, key')
       .eq('user_id', user.id)
-      .not('is_deleted', 'is', true)
       .order('created_at', { ascending: false });
 
     if (keysError) throw keysError;
