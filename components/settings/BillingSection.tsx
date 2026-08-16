@@ -101,10 +101,26 @@ export function BillingSection() {
         body: JSON.stringify({ plan }),
       });
       const json = await res.json();
-      if (!res.ok || !json?.url) {
+      if (!res.ok) {
         throw new Error(json?.error || 'Could not start checkout.');
       }
-      window.location.href = json.url as string;
+      if (json?.url) {
+        window.location.href = json.url as string;
+        return;
+      }
+      // No Checkout URL: the existing subscription was switched in place
+      // (upgrades immediately, downgrades at period end).
+      if (json?.switched) {
+        addToast({
+          type: 'success',
+          message: (json.message as string) || 'Your plan has been updated.',
+          duration: 6000,
+        });
+        await syncNow();
+        setBusyPlan(null);
+        return;
+      }
+      throw new Error('Could not start checkout.');
     } catch (e) {
       addToast({
         type: 'error',
