@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStripe } from '@/lib/billing/stripe';
 import { getAuthedUser } from '@/lib/billing/auth';
-import { isPlanId, priceIdForPlan } from '@/lib/billing/plans';
+import { isPlanId, priceIdForPlan, getPlan } from '@/lib/billing/plans';
+import { switchPlan } from '@/lib/billing/switch';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 export const runtime = 'nodejs';
@@ -44,12 +45,11 @@ export async function POST(request: NextRequest) {
 
   // Checkout always opens a *new* subscription, and passes customer_email
   // rather than customer, so Stripe also mints a new Customer. Running it for
-  // someone who already subscribes leaves two subscriptions billing at once.
-  // Both persist as active (applySubscription upserts by Stripe id), while the
-  // cancel and subscription routes both read
-  // .order('created', desc).limit(1) — so only the newest is visible in
-  // Settings and only the newest can be cancelled. The older one keeps
-  // charging with no way to stop it from inside the app.
+  // someone who already subscribes leaves two subscriptions billing at once
+  // (see #141). So when a subscription exists, switch it in place instead of
+  // opening Checkout: upgrades apply immediately with proration, downgrades at
+  // period end. Only a stale local row (subscription actually ended in Stripe)
+  // falls through to a fresh Checkout.
   const admin = createAdminClient();
   if (admin) {
     const { data: existing } = await admin
@@ -57,17 +57,78 @@ export async function POST(request: NextRequest) {
       .select('id')
       .eq('user_id', user.id)
       .in('status', ['active', 'trialing'])
+      .order('created', { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (existing?.id) {
-      return NextResponse.json(
-        {
-          error:
-            'You already have an active membership. Cancel it before starting a new one, so you are not billed for both.',
-        },
-        { status: 409 }
-      );
+      try {
+        const outcome = await switchPlan({
+          stripe,
+          admin,
+          userId: user.id,
+          subscriptionId: existing.id as string,
+          targetPlan: body.plan,
+          targetPriceId: priceId,
+        });
+
+        if (outcome.kind === 'already_on_plan') {
+          return NextResponse.json(
+            {
+              error: `You're already on the ${
+                getPlan(outcome.plan)?.label ?? outcome.plan
+              } plan.`,
+            },
+            { status: 409 }
+          );
+        }
+        if (outcome.kind === 'blocked') {
+          return NextResponse.json({ error: outcome.error }, { status: 409 });
+        }
+        if (outcome.kind !== 'no_subscription') {
+          return NextResponse.json({
+            switched: true,
+            plan: outcome.plan,
+            effective: outcome.kind === 'switched_now' ? 'now' : 'period_end',
+            message: outcome.message,
+          });
+        }
+        // no_subscription: the row was stale and has been re-synced — fall
+        // through and open a normal Checkout session.
+      } catch (error) {
+        console.error('[api/billing/checkout] switch', error);
+
+        const type = (error as { type?: string })?.type;
+        const code = (error as { code?: string })?.code;
+        // `error_if_incomplete` aborts the upgrade atomically when the
+        // proration charge fails, so the subscription is unchanged here.
+        if (type === 'StripeCardError') {
+          return NextResponse.json(
+            {
+              error:
+                'Your card was declined when charging the plan difference, so your plan was not changed. Update your payment method and try again.',
+            },
+            { status: 402 }
+          );
+        }
+        if (code === 'subscription_payment_intent_requires_action') {
+          return NextResponse.json(
+            {
+              error:
+                'Your bank requires extra confirmation to charge the plan difference, which cannot be completed from here. Your plan was not changed — cancel your membership and re-subscribe through checkout instead.',
+            },
+            { status: 402 }
+          );
+        }
+        return NextResponse.json(
+          {
+            error: 'Could not switch your plan. Please try again.',
+            ...(type ? { stripe_error_type: type } : {}),
+            ...(code ? { stripe_error_code: code } : {}),
+          },
+          { status: 500 }
+        );
+      }
     }
   }
 

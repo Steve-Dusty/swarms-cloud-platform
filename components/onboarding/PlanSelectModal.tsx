@@ -47,11 +47,27 @@ export function PlanSelectModal({
         body: JSON.stringify({ plan }),
       });
       const json = await res.json();
-      if (!res.ok || !json?.url) {
+      if (!res.ok) {
         throw new Error(json?.error || 'Could not start checkout.');
       }
-      onBeforeCheckoutRedirect();
-      window.location.href = json.url as string;
+      if (json?.url) {
+        onBeforeCheckoutRedirect();
+        window.location.href = json.url as string;
+        return;
+      }
+      // Already subscribed: the server switched the plan in place instead of
+      // opening Checkout. Continue the tour — there is nothing to redirect to.
+      if (json?.switched) {
+        addToast({
+          type: 'success',
+          message: (json.message as string) || 'Your plan has been updated.',
+          duration: 6000,
+        });
+        setBusyPlan(null);
+        onContinueFree();
+        return;
+      }
+      throw new Error('Could not start checkout.');
     } catch (e) {
       addToast({
         type: 'error',
