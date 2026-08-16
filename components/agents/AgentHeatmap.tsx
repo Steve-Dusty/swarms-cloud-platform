@@ -19,7 +19,7 @@ export function AgentHeatmap({
   onEditAgent,
   onExecuteAgent,
 }: AgentHeatmapProps) {
-  const { agents: hookAgents, removeAgent, duplicateAgent } = useAgents();
+  const { agents: hookAgents, removeAgent } = useAgents();
   const agents = providedAgents ?? hookAgents;
 
   // Get status color
@@ -36,13 +36,6 @@ export function AgentHeatmap({
     }
   };
 
-  // Get status glow effect
-  const getStatusGlow = (status: string) => {
-    if (status === 'running') {
-      return 'animate-pulse-slow';
-    }
-    return '';
-  };
 
   if (agents.length === 0) {
     return (

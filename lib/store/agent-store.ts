@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Agent, AgentConfig, AgentStatus, AgentExecutionResponse, KanbanStatus } from '@/types/agent';
+import { Agent, AgentConfig, AgentStatus, AgentExecutionResponse } from '@/types/agent';
 
 interface AgentStore {
   // State

@@ -3,7 +3,6 @@
 import React from 'react';
 import { SwarmAgentSpec } from '@/types/api';
 import { MODEL_OPTIONS, ROLE_OPTIONS } from '@/types/agent';
-import { Button } from '@/components/ui/Button';
 import { GripVertical, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { positiveInt } from '@/lib/swarms/types';
 
