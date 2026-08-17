@@ -189,6 +189,32 @@ export function swarmHref(type: string): string {
   return `/swarms/${encodeURIComponent(type)}`;
 }
 
+/**
+ * swarm_type values known at build time, mirroring the SwarmSpec enum in the
+ * OpenAPI spec. The live list comes from `GET /v1/swarms/available`; this
+ * static set exists for build-time surfaces (sitemap, llms.txt) that cannot
+ * authenticate against the API. A type the API adds later still renders at
+ * /swarms/<type> — it just joins these listings on the next update here.
+ */
+export const KNOWN_SWARM_TYPES = [
+  'AgentRearrange',
+  'MixtureOfAgents',
+  'SequentialWorkflow',
+  'ConcurrentWorkflow',
+  'GroupChat',
+  'MultiAgentRouter',
+  'HierarchicalSwarm',
+  'MajorityVoting',
+  'CouncilAsAJudge',
+  'HeavySwarm',
+  'BatchedGridWorkflow',
+  'LLMCouncil',
+  'DebateWithJudge',
+  'RoundRobin',
+  'PlannerWorkerSwarm',
+  'auto',
+] as const;
+
 // ---------------------------------------------------------------------------
 // SEO helpers
 // ---------------------------------------------------------------------------
