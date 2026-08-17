@@ -175,9 +175,7 @@ export default function DashboardPage() {
                   </a>
                 ) : (
                   <a
-                    href="https://swarms.world/platform/account?tab=subscription"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    href="/settings"
                     className="inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-accent/50 bg-accent/10 text-xs text-accent hover:bg-accent/20 transition-colors font-medium"
                   >
                     <Sparkles className="w-3 h-3" />

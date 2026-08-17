@@ -69,9 +69,7 @@ export default function RateLimitsPage() {
                 </a>
               ) : (
                 <a
-                  href="https://swarms.world/platform/account?tab=subscription"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href="/settings"
                   className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -212,9 +210,7 @@ export default function RateLimitsPage() {
                       </p>
                     </div>
                     <a
-                      href="https://swarms.world/platform/account?tab=subscription"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="/settings"
                       className="inline-flex items-center gap-2 h-10 px-4 rounded-md bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity self-start sm:self-auto flex-shrink-0"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
