@@ -8,6 +8,7 @@ import {
   type Connection,
 } from '@xyflow/react';
 import { Navbar } from '@/components/layout/Navbar';
+import { PremiumEndpointGate } from '@/components/billing/PremiumEndpointGate';
 import { SnippetPreview } from '@/components/ui/SnippetPreview';
 import { GraphCanvas } from '@/components/graph/GraphCanvas';
 import { NodeInspector } from '@/components/graph/NodeInspector';
@@ -295,6 +296,7 @@ export default function GraphWorkflowPage() {
   return (
     <div className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-background">
       <Navbar />
+      <PremiumEndpointGate feature="Workflow Builder" />
 
       <div className="relative flex-1 min-h-0">
         {/* Canvas fills the editor (leaves room for the docked task bar) */}

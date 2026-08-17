@@ -23,6 +23,10 @@ interface PlanSelectModalProps {
    * redirect brings the user back.
    */
   onBeforeCheckoutRedirect: () => void;
+  /** Override the modal title (defaults to the onboarding copy). */
+  title?: string;
+  /** Override the intro paragraph (defaults to the onboarding copy). */
+  intro?: string;
 }
 
 /**
@@ -34,6 +38,8 @@ export function PlanSelectModal({
   isOpen,
   onContinueFree,
   onBeforeCheckoutRedirect,
+  title = 'Choose your plan',
+  intro = 'Pick how you want to run on Swarms Cloud. Paid plans unlock premium endpoints like the Workflow Builder and Auto Agent Builder, higher rate limits, and the priority compute lane.',
 }: PlanSelectModalProps) {
   const addToast = useUIStore((s) => s.addToast);
   const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
@@ -82,7 +88,7 @@ export function PlanSelectModal({
     <Modal
       isOpen={isOpen}
       onClose={onContinueFree}
-      title="Choose your plan"
+      title={title}
       size="large"
       footer={
         <button
@@ -96,11 +102,7 @@ export function PlanSelectModal({
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Pick how you want to run on Swarms Cloud. Paid plans unlock premium
-          endpoints like the Workflow Builder and Auto Agent Builder, higher
-          rate limits, and the priority compute lane.
-        </p>
+        <p className="text-sm text-muted-foreground">{intro}</p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Free */}

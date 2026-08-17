@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
+import { PremiumEndpointGate } from '@/components/billing/PremiumEndpointGate';
 import { Button } from '@/components/ui/Button';
 import { Textarea } from '@/components/ui/Textarea';
 import { SnippetPreview } from '@/components/ui/SnippetPreview';
@@ -167,6 +168,7 @@ export default function AutoAgentBuilderPage() {
   return (
     <div className="page-wrapper">
       <Navbar />
+      <PremiumEndpointGate feature="The Auto Agent Builder" />
 
       <main className="page-main px-4 sm:px-6 lg:px-8 py-6 lg:py-8 box-border">
         <div className="max-w-7xl mx-auto w-full">
