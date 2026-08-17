@@ -5,6 +5,7 @@ import { jsonErrorFromUnknown } from '@/lib/api/errors';
 import {
   ensureApiKeyForUser,
   generateApiKey,
+  invalidateApiKeyCache,
 } from '@/lib/api/server-api-key';
 
 const NO_STORE = 'private, no-store';
@@ -122,6 +123,9 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (error) throw error;
+
+    // The newest active key is what resolveApiKey serves — drop the cached one.
+    invalidateApiKeyCache(user.id);
 
     // The full key is returned exactly once, at creation time. Every
     // subsequent read returns the masked form.

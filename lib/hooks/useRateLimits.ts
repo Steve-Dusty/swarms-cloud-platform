@@ -14,7 +14,9 @@ let rateLimitsCache: RateLimitsCache = {
   error: null,
 };
 
-const CACHE_DURATION = 20_000;
+// Matches the /api/rate-limits server cache TTL. Polling faster than the
+// server cache refreshes only re-pays request overhead for identical data.
+const CACHE_DURATION = 90_000;
 let fetchPromise: Promise<RateLimitsResponse | null> | null = null;
 
 const fetchRateLimitsFromAPI = async (): Promise<RateLimitsResponse | null> => {
