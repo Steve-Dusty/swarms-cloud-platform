@@ -10,7 +10,7 @@
 const USER_SCOPED_KEYS = [
   'agent-store', // zustand: created agents + execution history
   'workflow-store', // zustand: saved workflows, incl. prompts and run output
-  'config-store', // zustand: saved agent configs, incl. system prompts
+  'chat-conversation-v1', // /chat: agent configs + full message transcript
   'prompt-architect-history', // prompt generator history
   'recentApps', // recently visited apps
   'onboarding-store', // zustand: first-run wizard progress
