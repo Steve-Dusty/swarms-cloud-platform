@@ -7,7 +7,7 @@
  * Intentionally excludes `ui-store` (theme, viewMode, sidebarOpen), which is
  * UI preference, not user data.
  */
-export const USER_SCOPED_KEYS = [
+const USER_SCOPED_KEYS = [
   'agent-store', // zustand: created agents + execution history
   'workflow-store', // zustand: saved workflows, incl. prompts and run output
   'chat-conversation-v1', // /chat: agent configs + full message transcript
