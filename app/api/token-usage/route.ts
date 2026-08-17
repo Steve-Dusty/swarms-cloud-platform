@@ -30,7 +30,14 @@ interface LogUsage {
   input_tokens?: number;
   output_tokens?: number;
   total_tokens?: number;
+  // The API spells the charge three different ways depending on which
+  // endpoint produced the run: `total_cost` (agent, reasoning-agent),
+  // `token_cost` (graph-workflow, batched-grid-workflow, auto-agent-builder)
+  // and `billing_info.total_cost` (swarm completions). Reading only the first
+  // reported $0 for every run of the other two shapes.
   total_cost?: number;
+  token_cost?: number;
+  billing_info?: { total_cost?: number };
 }
 
 interface LogData {
@@ -57,6 +64,21 @@ function agentName(raw: string | undefined): string {
 
 function toNumber(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/** Charge for one run, whichever key the producing endpoint used. */
+function usageCost(usage: LogUsage): number {
+  const candidates = [
+    usage.total_cost,
+    usage.token_cost,
+    usage.billing_info?.total_cost,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+      return candidate;
+    }
+  }
+  return 0;
 }
 
 export async function GET(request: NextRequest) {
@@ -162,7 +184,7 @@ export async function GET(request: NextRequest) {
           inputTokens: toNumber(usage.input_tokens),
           outputTokens: toNumber(usage.output_tokens),
           totalTokens: toNumber(usage.total_tokens),
-          cost: toNumber(usage.total_cost),
+          cost: usageCost(usage),
         });
       }
 
