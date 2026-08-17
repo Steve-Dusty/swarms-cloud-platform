@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SwarmsAPIClient } from '@/lib/api/swarms-client';
-import { resolveApiKey } from '@/lib/api/server-api-key';
-import { createClient } from '@/lib/supabase/server';
+import { resolveApiKeyContext } from '@/lib/api/server-api-key';
 import { jsonErrorFromUnknown } from '@/lib/api/errors';
 
 const NO_STORE = 'private, no-store';
@@ -11,7 +10,7 @@ type CacheEntry = { data: unknown; expiresAt: number };
 const cache = new Map<string, CacheEntry>();
 
 export async function GET(request: NextRequest) {
-  const apiKey = await resolveApiKey();
+  const { apiKey, userId } = await resolveApiKeyContext();
 
   if (!apiKey) {
     return NextResponse.json(
@@ -24,11 +23,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    const cacheKey = user?.id ?? `_env_${apiKey.slice(-8)}`;
+    // Cached per user; resolveApiKeyContext already knows who this is.
+    const cacheKey = userId ?? `_env_${apiKey.slice(-8)}`;
 
     const force = request.nextUrl.searchParams.get('refresh') === '1';
     const now = Date.now();

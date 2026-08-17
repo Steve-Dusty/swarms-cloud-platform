@@ -12,6 +12,7 @@ node_modules/
 secretive/
 pnpm-lock.yaml
 # Next.js
+docs/
 /.next/
 .env.local
 /out/
