@@ -77,9 +77,9 @@ const PREMIUM_PRO_VARIANT: Variant = {
   blurb:
     'Upgrade to Premium for the highest rate limits, day-one access to the latest models, and multi-agent architectures. Cancel anytime.',
   ctaLabel: 'Upgrade to Premium',
-  ctaHref: 'https://swarms.world/platform/account?tab=subscription',
+  ctaHref: '/settings',
   secondaryLabel: 'See pricing',
-  secondaryHref: 'https://docs.swarms.ai/docs/documentation/resources/pricing',
+  secondaryHref: '/pricing',
   benefits: [
     {
       icon: Zap,
@@ -108,9 +108,9 @@ const PREMIUM_DEFAULT_VARIANT: Variant = {
   blurb:
     'Upgrade to Premium for higher rate limits, priority compute, and white-glove support. Cancel anytime.',
   ctaLabel: 'Upgrade to Premium',
-  ctaHref: 'https://swarms.world/platform/account?tab=subscription',
+  ctaHref: '/settings',
   secondaryLabel: 'See pricing',
-  secondaryHref: 'https://docs.swarms.ai/docs/documentation/resources/pricing',
+  secondaryHref: '/pricing',
   benefits: [
     {
       icon: Zap,
@@ -148,7 +148,10 @@ export function PremiumUpgradeCard({ currentTier }: Props) {
         : PREMIUM_DEFAULT_VARIANT;
 
   const BadgeIcon = variant.badgeIcon;
-  const isMailto = variant.ctaHref.startsWith('mailto:');
+  // In-app destinations (/settings, /pricing) navigate in the same tab;
+  // only genuinely external targets (docs, mailto) open a new one.
+  const ctaExternal = /^https?:/.test(variant.ctaHref);
+  const secondaryExternal = /^https?:/.test(variant.secondaryHref);
 
   return (
     <section className="relative overflow-hidden rounded-xl border border-border bg-card p-6 sm:p-8">
@@ -179,9 +182,9 @@ export function PremiumUpgradeCard({ currentTier }: Props) {
           <div className="flex flex-wrap items-center gap-3 mt-2">
             <a
               href={variant.ctaHref}
-              {...(isMailto
-                ? {}
-                : { target: '_blank', rel: 'noopener noreferrer' })}
+              {...(ctaExternal
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
               className="inline-flex items-center gap-2 h-10 px-4 rounded-md bg-foreground text-background text-sm font-medium hover:opacity-90 transition-opacity"
             >
               {variant.ctaLabel}
@@ -189,8 +192,9 @@ export function PremiumUpgradeCard({ currentTier }: Props) {
             </a>
             <a
               href={variant.secondaryHref}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...(secondaryExternal
+                ? { target: '_blank', rel: 'noopener noreferrer' }
+                : {})}
               className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {variant.secondaryLabel}
