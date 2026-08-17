@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/layout/Navbar';
+import { PremiumEndpointGate } from '@/components/billing/PremiumEndpointGate';
 import { Modal } from '@/components/ui/Modal';
 import { AgentConfigsTable } from '@/components/agents/AgentConfigsTable';
 import { BatchConfigEditor } from '@/components/batch/BatchConfigEditor';
@@ -413,6 +414,7 @@ export default function BatchPage() {
   return (
     <div className="page-wrapper">
       <Navbar />
+      <PremiumEndpointGate feature="Batch runs" />
 
       <main className="page-main px-4 sm:px-6 lg:px-8 py-6 lg:py-8 box-border">
         <div className="max-w-7xl mx-auto w-full">
