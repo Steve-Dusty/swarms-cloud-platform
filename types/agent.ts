@@ -19,6 +19,12 @@ export interface AgentConfig {
   reasoning_effort?: string;
   reasoning_enabled?: boolean;
   thinking_tokens?: number;
+  // Reliability / connectivity knobs from AgentSpec (see the batch page's
+  // editor): ordered fallback models tried on primary-model failure, and an
+  // MCP server the agent may call tools on.
+  fallback_models?: string[];
+  fallback_model_name?: string;
+  mcp_url?: string;
 }
 
 // Agent execution request

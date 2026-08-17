@@ -16,6 +16,7 @@ const USER_SCOPED_KEYS = [
   'prompt-architect-history', // prompt generator history
   'recentApps', // recently visited apps
   'onboarding-store', // zustand: first-run wizard progress
+  'subscribe-prompt-snooze', // dashboard plan-prompt snooze timestamp
 ];
 
 export function clearUserScopedStorage() {

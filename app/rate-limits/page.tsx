@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { useRateLimits } from '@/lib/hooks/useRateLimits';
 import { useIsHydrated } from '@/lib/hooks/useIsHydrated';
+import { SubscriptionStatusChip } from '@/components/billing/SubscriptionStatusChip';
 import { RateLimitWindow } from '@/types/api';
 import {
   Clock,
@@ -109,6 +110,7 @@ export default function RateLimitsPage() {
                     </span>
                   </span>
                 )}
+                <SubscriptionStatusChip />
                 <span className="inline-flex items-center gap-1.5 px-2 h-7 rounded-md border border-border bg-subtle text-xs">
                   <span className="text-muted-foreground">Tokens / agent</span>
                   <span className="font-medium text-foreground tabular-nums">

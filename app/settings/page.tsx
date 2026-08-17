@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { useCredits } from '@/lib/hooks/useCredits';
 import { useProfile } from '@/lib/hooks/useProfile';
+import { useRateLimits } from '@/lib/hooks/useRateLimits';
+import { SubscriptionStatusChip } from '@/components/billing/SubscriptionStatusChip';
 import { ProfileAvatar } from '@/components/settings/ProfileAvatar';
 import { BillingSection } from '@/components/settings/BillingSection';
 import { ProfileDetailsForm } from '@/components/settings/ProfileDetailsForm';
@@ -33,6 +35,10 @@ export default function SettingsPage() {
     error: profileError,
     refetch: refetchProfile,
   } = useProfile();
+  // The tier that actually gates API features lives upstream (the API key's
+  // plan at api.swarms.world), not in public.users.tier, which only tracks
+  // this platform's own Stripe subscriptions. Show the upstream one.
+  const { rateLimits } = useRateLimits();
 
   const [isSigningOut, startSignOut] = useTransition();
   const restartOnboarding = useOnboardingStore((s) => s.restart);
@@ -289,11 +295,14 @@ export default function SettingsPage() {
                     Your current Swarms plan.
                   </div>
                 </div>
-                {profileLoading && !profile ? (
+                {profileLoading && !profile && !rateLimits ? (
                   <div className="h-6 w-16 rounded-md bg-muted animate-pulse" />
                 ) : (
-                  <span className="inline-flex items-center px-2 h-6 rounded-md border border-border bg-card text-xs font-medium uppercase tracking-wider text-foreground tabular-nums">
-                    {profile?.tier?.trim() || 'Free'}
+                  <span className="inline-flex items-center gap-1.5">
+                    <SubscriptionStatusChip />
+                    <span className="inline-flex items-center px-2 h-6 rounded-md border border-border bg-card text-xs font-medium uppercase tracking-wider text-foreground tabular-nums">
+                      {rateLimits?.tier?.trim() || profile?.tier?.trim() || 'Free'}
+                    </span>
                   </span>
                 )}
               </div>
