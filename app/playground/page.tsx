@@ -29,6 +29,7 @@ import {
   Download,
   ImageIcon,
 } from 'lucide-react';
+import { positiveInt } from '@/lib/swarms/types';
 
 function makeBlankAgent(index: number): SwarmAgentSpec {
   return {
@@ -321,7 +322,7 @@ export default function PlaygroundPage() {
                       max={50}
                       value={maxLoops}
                       onChange={(e) =>
-                        setMaxLoops(parseInt(e.target.value) || 1)
+                        setMaxLoops(positiveInt(e.target.value, 1))
                       }
                       className={inputBase}
                     />

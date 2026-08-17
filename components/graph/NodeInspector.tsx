@@ -8,6 +8,7 @@ import {
   type GraphAgentSpec,
 } from '@/types/graph';
 import { Trash2, Bot } from 'lucide-react';
+import { positiveInt } from '@/lib/swarms/types';
 
 const fieldLabel =
   'text-[11px] font-medium text-muted-foreground uppercase tracking-wider';
@@ -154,7 +155,7 @@ export function NodeInspector({
               min={1}
               value={spec.max_tokens ?? 8192}
               onChange={(e) =>
-                onChange({ max_tokens: parseInt(e.target.value) || 8192 })
+                onChange({ max_tokens: positiveInt(e.target.value, 8192) })
               }
               className={inputBase}
             />
@@ -175,7 +176,7 @@ export function NodeInspector({
               min={1}
               value={typeof spec.max_loops === 'number' ? spec.max_loops : 1}
               onChange={(e) =>
-                onChange({ max_loops: parseInt(e.target.value) || 1 })
+                onChange({ max_loops: positiveInt(e.target.value, 1) })
               }
               className={inputBase}
             />
@@ -225,7 +226,7 @@ export function NodeInspector({
                 min={0}
                 value={spec.thinking_tokens ?? 0}
                 onChange={(e) =>
-                  onChange({ thinking_tokens: parseInt(e.target.value) || 0 })
+                  onChange({ thinking_tokens: positiveInt(e.target.value, 0) })
                 }
                 className={inputBase}
               />

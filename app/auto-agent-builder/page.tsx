@@ -29,6 +29,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react';
+import { positiveInt } from '@/lib/swarms/types';
 
 const fieldLabel =
   'text-[11px] font-medium text-muted-foreground uppercase tracking-wider';
@@ -218,7 +219,7 @@ export default function AutoAgentBuilderPage() {
                         max={100}
                         value={rosterSize}
                         onChange={(e) => {
-                          const parsed = parseInt(e.target.value) || 1;
+                          const parsed = positiveInt(e.target.value, 1);
                           setRosterSize(Math.min(100, Math.max(1, parsed)));
                         }}
                         className={inputBase}
