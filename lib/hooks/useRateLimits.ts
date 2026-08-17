@@ -1,6 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { RateLimitsResponse } from '@/types/api';
 import { useUIStore } from '@/lib/store/ui-store';
+import {
+  readDashboardCache,
+  writeDashboardCache,
+} from '@/lib/cache/dashboard-cache';
+
+const CACHE_NAME = 'rate-limits';
 
 interface RateLimitsCache {
   data: RateLimitsResponse | null;
@@ -47,6 +53,7 @@ const updateCache = async (): Promise<void> => {
     const data = await fetchPromise;
     if (data) {
       rateLimitsCache = { data, timestamp: Date.now(), error: null };
+      void writeDashboardCache(CACHE_NAME, data);
     }
   } catch (error) {
     rateLimitsCache.error =
@@ -79,7 +86,8 @@ export function useRateLimits() {
     }
 
     if (isInitialMount.current || cacheAge >= CACHE_DURATION) {
-      setIsLoading(isInitialMount.current);
+      // Never flip back to the skeleton when stale data is already painted.
+      setIsLoading(isInitialMount.current && !rateLimitsCache.data);
       setError(null);
 
       await updateCache();
@@ -101,13 +109,32 @@ export function useRateLimits() {
   };
 
   useEffect(() => {
-    fetchRateLimits(true);
+    let cancelled = false;
+    (async () => {
+      // Stale-while-revalidate across page refreshes: seed the module cache
+      // from localStorage, paint it, then only hit the network if stale.
+      if (!rateLimitsCache.data) {
+        const seed = await readDashboardCache<RateLimitsResponse>(CACHE_NAME);
+        if (!cancelled && seed && !rateLimitsCache.data) {
+          rateLimitsCache = {
+            data: seed.data,
+            timestamp: seed.fetchedAt,
+            error: null,
+          };
+          setRateLimits(seed.data);
+          setIsLoading(false);
+        }
+      }
+      if (cancelled) return;
+      fetchRateLimits(true);
+    })();
 
     intervalRef.current = setInterval(() => {
       fetchRateLimits(false);
     }, CACHE_DURATION);
 
     return () => {
+      cancelled = true;
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }

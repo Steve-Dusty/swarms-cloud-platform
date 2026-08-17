@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api/client-fetch';
+import {
+  readDashboardCache,
+  writeDashboardCache,
+} from '@/lib/cache/dashboard-cache';
+
+const CACHE_NAME = 'swarm-logs';
+// Matches the /api/logs server cache TTL.
+const FRESH_MS = 90_000;
 
 export type SwarmLogEntry = {
   id: string;
@@ -166,44 +174,79 @@ export function useSwarmLogs() {
     error: null,
   });
 
-  const fetchLogs = useCallback(async (opts?: { force?: boolean }) => {
-    setState((s) => ({ ...s, isLoading: true, error: null }));
-    try {
-      const url = opts?.force ? '/api/logs?refresh=1' : '/api/logs';
-      const res = await apiFetch(url, { method: 'GET' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || `Request failed (${res.status})`);
+  const fetchLogs = useCallback(
+    async (opts?: { force?: boolean; background?: boolean }) => {
+      if (!opts?.background) {
+        setState((s) => ({ ...s, isLoading: true, error: null }));
       }
-      const data = await res.json();
-      const arr = extractLogsArray(data?.logs ?? data);
-      const entries = arr.map((r, i) => normalizeLogEntry(r, i));
+      try {
+        const url = opts?.force ? '/api/logs?refresh=1' : '/api/logs';
+        const res = await apiFetch(url, { method: 'GET' });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || `Request failed (${res.status})`);
+        }
+        const data = await res.json();
+        const arr = extractLogsArray(data?.logs ?? data);
+        const entries = arr.map((r, i) => normalizeLogEntry(r, i));
 
-      entries.sort((a, b) => {
-        const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
-        const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
-        return tb - ta;
-      });
+        entries.sort((a, b) => {
+          const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+          const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+          return tb - ta;
+        });
 
-      setState({
-        logs: entries,
-        count:
-          typeof data?.count === 'number' ? (data.count as number) : entries.length,
-        isLoading: false,
-        error: null,
-      });
-    } catch (e: any) {
-      setState({
-        logs: [],
-        count: null,
-        isLoading: false,
-        error: e?.message || 'Failed to load swarm logs',
-      });
-    }
-  }, []);
+        const count =
+          typeof data?.count === 'number' ? (data.count as number) : entries.length;
+
+        setState({ logs: entries, count, isLoading: false, error: null });
+        // Logs are the largest payload — persist only the newest slice so a
+        // huge history can't blow the localStorage quota. The dashboard's
+        // preview cards need far fewer than this anyway.
+        void writeDashboardCache(CACHE_NAME, {
+          logs: entries.slice(0, 100),
+          count,
+        });
+      } catch (e: any) {
+        // A failed background revalidation keeps showing the seeded data.
+        if (opts?.background) return;
+        setState({
+          logs: [],
+          count: null,
+          isLoading: false,
+          error: e?.message || 'Failed to load swarm logs',
+        });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    fetchLogs();
+    let cancelled = false;
+    (async () => {
+      // Stale-while-revalidate: paint the persisted payload immediately, and
+      // only hit the network when it is older than the server's own cache.
+      const seed = await readDashboardCache<{
+        logs: SwarmLogEntry[];
+        count: number | null;
+      }>(CACHE_NAME);
+      if (cancelled) return;
+      if (seed) {
+        setState({
+          logs: seed.data.logs,
+          count: seed.data.count,
+          isLoading: false,
+          error: null,
+        });
+        if (Date.now() - seed.fetchedAt < FRESH_MS) return;
+        fetchLogs({ background: true });
+        return;
+      }
+      fetchLogs();
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [fetchLogs]);
 
   const refetch = useCallback(() => fetchLogs({ force: true }), [fetchLogs]);

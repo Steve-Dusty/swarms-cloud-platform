@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AgentConfig } from '@/types/agent';
 import { apiFetch } from '@/lib/api/client-fetch';
+import {
+  readDashboardCache,
+  writeDashboardCache,
+} from '@/lib/cache/dashboard-cache';
+
+const CACHE_NAME = 'agent-configs';
+// Matches the /api/agents/list server cache TTL.
+const FRESH_MS = 120_000;
 
 type State = {
   configs: AgentConfig[];
@@ -31,31 +39,55 @@ export function useAgentConfigsList() {
     error: null,
   });
 
-  const fetchConfigs = useCallback(async (opts?: { force?: boolean }) => {
-    setState((s) => ({ ...s, isLoading: true, error: null }));
-    try {
-      const url = opts?.force
-        ? '/api/agents/list?refresh=1'
-        : '/api/agents/list';
-      const res = await apiFetch(url, { method: 'GET' });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body?.error || `Request failed (${res.status})`);
+  const fetchConfigs = useCallback(
+    async (opts?: { force?: boolean; background?: boolean }) => {
+      if (!opts?.background) {
+        setState((s) => ({ ...s, isLoading: true, error: null }));
       }
-      const data = await res.json();
-      const configs = normalizeConfigsPayload(data);
-      setState({ configs, isLoading: false, error: null });
-    } catch (e: any) {
-      setState({
-        configs: [],
-        isLoading: false,
-        error: e?.message || 'Failed to load agent configurations',
-      });
-    }
-  }, []);
+      try {
+        const url = opts?.force
+          ? '/api/agents/list?refresh=1'
+          : '/api/agents/list';
+        const res = await apiFetch(url, { method: 'GET' });
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          throw new Error(body?.error || `Request failed (${res.status})`);
+        }
+        const data = await res.json();
+        const configs = normalizeConfigsPayload(data);
+        setState({ configs, isLoading: false, error: null });
+        void writeDashboardCache(CACHE_NAME, configs);
+      } catch (e: any) {
+        // A failed background revalidation keeps showing the seeded data.
+        if (opts?.background) return;
+        setState({
+          configs: [],
+          isLoading: false,
+          error: e?.message || 'Failed to load agent configurations',
+        });
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    fetchConfigs();
+    let cancelled = false;
+    (async () => {
+      // Stale-while-revalidate: paint the persisted payload immediately, and
+      // only hit the network when it is older than the server's own cache.
+      const seed = await readDashboardCache<AgentConfig[]>(CACHE_NAME);
+      if (cancelled) return;
+      if (seed) {
+        setState({ configs: seed.data, isLoading: false, error: null });
+        if (Date.now() - seed.fetchedAt < FRESH_MS) return;
+        fetchConfigs({ background: true });
+        return;
+      }
+      fetchConfigs();
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [fetchConfigs]);
 
   const refetch = useCallback(
