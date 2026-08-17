@@ -127,9 +127,19 @@ export class SwarmsAPIClient {
     }
   }
 
-  async executeBatch(
-    requests: AgentExecutionRequest[]
-  ): Promise<AgentExecutionResponse[]> {
+  /**
+   * The upstream response is a wrapper object (batch_id / total_requests /
+   * results / execution_time), not a bare array — see
+   * AgentBatchCompletionResponse in the OpenAPI spec. `results` is left
+   * loosely typed because per-item shapes vary; callers normalize.
+   */
+  async executeBatch(requests: AgentExecutionRequest[]): Promise<{
+    batch_id?: string | null;
+    total_requests?: number | null;
+    results?: unknown;
+    execution_time?: number | null;
+    timestamp?: string | null;
+  }> {
     try {
       const response = await fetch(`${this.baseURL}/v1/agent/batch/completions`, {
         method: 'POST',
@@ -141,7 +151,7 @@ export class SwarmsAPIClient {
         throw await parseError(response);
       }
 
-      return (await response.json()) as AgentExecutionResponse[];
+      return await response.json();
     } catch (err) {
       throw toAPIError(err);
     }

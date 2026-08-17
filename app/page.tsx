@@ -9,6 +9,8 @@ import { RecentAppsCard } from '@/components/dashboard/RecentAppsCard';
 import { RecentAgentsCard } from '@/components/dashboard/RecentAgentsCard';
 import { PremiumUpgradeCard } from '@/components/dashboard/PremiumUpgradeCard';
 import { ExecutionHistoryPreview } from '@/components/dashboard/ExecutionHistoryPreview';
+import { SubscriptionStatusChip } from '@/components/billing/SubscriptionStatusChip';
+import { SubscribePromptModal } from '@/components/billing/SubscribePromptModal';
 import { useRateLimits } from '@/lib/hooks/useRateLimits';
 import { useAgentConfigsList } from '@/lib/hooks/useAgentConfigsList';
 import { useSwarmLogs } from '@/lib/hooks/useSwarmLogs';
@@ -152,6 +154,7 @@ export default function DashboardPage() {
                     </span>
                   </span>
                 )}
+                <SubscriptionStatusChip />
                 {rateLimits?.limits && (
                   <span className="inline-flex items-center gap-1.5 px-2 h-6 rounded-md border border-border bg-subtle text-xs">
                     <span className="text-muted-foreground">Tokens / agent</span>
@@ -216,6 +219,8 @@ export default function DashboardPage() {
           </div>
         </div>
       </main>
+
+      <SubscribePromptModal />
     </div>
   );
 }

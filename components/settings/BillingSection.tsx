@@ -199,6 +199,21 @@ export function BillingSection() {
           </div>
         )}
 
+        {/* A past_due subscription is otherwise invisible here: the tier
+            resets to free and the active-status banner hides, leaving the
+            user paying-adjacent with no explanation. */}
+        {data?.status === 'past_due' && (
+          <div className="rounded-md border border-danger/30 bg-danger/10 px-3 py-2 flex items-start gap-2 text-xs text-danger">
+            <CircleAlert className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+            <span>
+              Your subscription&apos;s last payment failed, so your plan
+              benefits are paused. Stripe retries the charge automatically for
+              a few days; if it keeps failing, the subscription ends. Contact
+              support to update your payment method.
+            </span>
+          </div>
+        )}
+
         {/* Current status banner */}
         {active && currentPlanMeta && (
           <div className="rounded-md border border-border bg-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

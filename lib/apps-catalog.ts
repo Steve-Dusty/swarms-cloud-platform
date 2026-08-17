@@ -19,6 +19,7 @@ import {
   BookOpen,
   Workflow,
   GitCompare,
+  Layers,
 } from 'lucide-react';
 
 export type AppCategory =
@@ -246,6 +247,25 @@ export const APPS: AppEntry[] = [
     ],
     icon: Bot,
     category: 'build',
+    status: 'live',
+  },
+  {
+    href: '/batch',
+    label: 'Batch runs',
+    description: 'Run one agent over a whole list of tasks.',
+    longDescription:
+      'Paste or upload up to 500 tasks, pick an agent configuration, and fan them out through the batch completions endpoint in chunks of 50. Results stream into a table with per-task status, output, tokens, and cost, exportable as CSV.',
+    keywords: [
+      'batch',
+      'bulk',
+      'csv',
+      'many tasks',
+      'fan out',
+      'mass run',
+      'batch completions',
+    ],
+    icon: Layers,
+    category: 'operate',
     status: 'live',
   },
   {
