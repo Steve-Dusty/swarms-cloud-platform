@@ -27,6 +27,8 @@ interface PlanSelectModalProps {
   title?: string;
   /** Override the intro paragraph (defaults to the onboarding copy). */
   intro?: string;
+  /** Override the footer dismiss button's label. */
+  dismissLabel?: string;
 }
 
 /**
@@ -40,6 +42,7 @@ export function PlanSelectModal({
   onBeforeCheckoutRedirect,
   title = 'Choose your plan',
   intro = 'Pick how you want to run on Swarms Cloud. Paid plans unlock premium endpoints like the Workflow Builder and Auto Agent Builder, higher rate limits, and the priority compute lane.',
+  dismissLabel = 'Decide later — you can upgrade anytime in Settings',
 }: PlanSelectModalProps) {
   const addToast = useUIStore((s) => s.addToast);
   const [busyPlan, setBusyPlan] = useState<PlanId | null>(null);
@@ -97,7 +100,7 @@ export function PlanSelectModal({
           disabled={busyPlan !== null}
           className="text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
         >
-          Decide later — you can upgrade anytime in Settings
+          {dismissLabel}
         </button>
       }
     >
