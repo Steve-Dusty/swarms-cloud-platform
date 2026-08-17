@@ -84,7 +84,18 @@ export async function PATCH(request: NextRequest) {
         .eq('id', user.id)
         .maybeSingle();
 
-      if (user.email || row?.email) {
+      const authEmail = user.email?.trim().toLowerCase() ?? '';
+      const rowEmail = row?.email?.trim().toLowerCase() ?? '';
+
+      // Reject only a *different* address — changing an existing email stays a
+      // support action. Re-submitting the same one is allowed so the request
+      // can be retried: this writes to two stores, and if the auth write lands
+      // while the profile row does not, comparing on presence alone left the
+      // account permanently unable to finish the operation it started.
+      const conflicting = [authEmail, rowEmail].find(
+        (existing) => existing && existing !== updates.email
+      );
+      if (conflicting) {
         return NextResponse.json(
           {
             error:
@@ -95,11 +106,13 @@ export async function PATCH(request: NextRequest) {
       }
 
       // Mirror into auth first — it enforces cross-account uniqueness, so a
-      // taken address fails here before we touch the profile row.
-      const { error: authError } = await admin.auth.admin.updateUserById(
-        user.id,
-        { email: updates.email }
-      );
+      // taken address fails here before we touch the profile row. Skipped when
+      // auth already holds this address, which is the retry case.
+      const { error: authError } = authEmail
+        ? { error: null }
+        : await admin.auth.admin.updateUserById(user.id, {
+            email: updates.email,
+          });
       if (authError) {
         const taken = /already|registered|exists/i.test(authError.message);
         return NextResponse.json(
