@@ -1,5 +1,7 @@
 'use client';
 
+import { clearDashboardCache } from '@/lib/cache/dashboard-cache';
+
 /**
  * localStorage keys that hold per-user data and must be wiped on sign-out so
  * the next account that signs in on the same browser does not inherit them.
@@ -22,6 +24,9 @@ export function clearUserScopedStorage() {
     for (const key of USER_SCOPED_KEYS) {
       window.localStorage.removeItem(key);
     }
+    // Persisted dashboard payloads (credits, rate limits, logs, ...) are
+    // keyed by user id and cleared wholesale here as well.
+    clearDashboardCache();
   } catch {
     // Storage may be unavailable (privacy mode, full disk); not fatal.
   }
