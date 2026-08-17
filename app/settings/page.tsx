@@ -5,7 +5,8 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
 import { ThemeSwitcher } from '@/components/layout/ThemeSwitcher';
 import { useCredits } from '@/lib/hooks/useCredits';
-import { useProfile, getInitials } from '@/lib/hooks/useProfile';
+import { useProfile } from '@/lib/hooks/useProfile';
+import { ProfileAvatar } from '@/components/settings/ProfileAvatar';
 import { BillingSection } from '@/components/settings/BillingSection';
 import { ProfileDetailsForm } from '@/components/settings/ProfileDetailsForm';
 import { signOutAction } from '@/lib/auth/actions';
@@ -101,21 +102,7 @@ export default function SettingsPage() {
               ) : (
                 <>
                 <div className="flex items-center gap-4">
-                  {profile.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={profile.avatar_url}
-                      alt={profile.full_name || profile.username || 'Avatar'}
-                      className="w-14 h-14 rounded-full border border-border object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    <div
-                      aria-hidden="true"
-                      className="w-14 h-14 rounded-full border border-border bg-subtle text-foreground flex items-center justify-center text-sm font-semibold tracking-tight flex-shrink-0"
-                    >
-                      {getInitials(profile)}
-                    </div>
-                  )}
+                  <ProfileAvatar profile={profile} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-base font-semibold text-foreground truncate">

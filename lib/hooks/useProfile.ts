@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { apiFetch } from '@/lib/api/client-fetch';
+
+/** First non-empty string among the candidates, or null. */
+function firstString(...values: unknown[]): string | null {
+  for (const v of values) {
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return null;
+}
 
 export interface UserProfile {
   id: string;
@@ -49,14 +58,38 @@ export function useProfile(): UseProfileResult {
 
       if (rowError && rowError.code !== 'PGRST116') throw rowError;
 
+      // OAuth providers put the user's identity in auth metadata (Google:
+      // full_name/picture, GitHub: name/avatar_url), but nothing writes it to
+      // public.users — so rows sit with NULLs and the UI shows initials
+      // instead of the real name and photo. Fall back to the metadata here.
+      const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+      const metaName = firstString(meta.full_name, meta.name);
+      const metaAvatar = firstString(meta.avatar_url, meta.picture);
+
       setProfile({
         id: user.id,
         email: row?.email ?? user.email ?? null,
-        full_name: row?.full_name ?? null,
-        avatar_url: row?.avatar_url ?? null,
+        full_name: row?.full_name ?? metaName,
+        avatar_url: row?.avatar_url ?? metaAvatar,
         username: row?.username ?? null,
         tier: row?.tier ?? null,
       });
+
+      // Persist the provider identity into public.users once, so the rest of
+      // the platform (and the next load) doesn't depend on auth metadata.
+      // Fire-and-forget: the UI above already shows the merged values.
+      const sync: { full_name?: string; avatar_url?: string } = {};
+      if (!row?.full_name && metaName) sync.full_name = metaName;
+      if (!row?.avatar_url && metaAvatar) sync.avatar_url = metaAvatar;
+      if (Object.keys(sync).length > 0) {
+        void apiFetch('/api/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(sync),
+        }).catch(() => {
+          // Non-fatal: display already works from the metadata fallback.
+        });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load profile.');
       setProfile(null);
