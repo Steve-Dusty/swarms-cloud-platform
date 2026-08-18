@@ -1,7 +1,7 @@
 import 'server-only';
 import type Stripe from 'stripe';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { PLANS, getPlan, planForPriceId, type PlanId } from './plans';
+import { getPlan, planForPriceId, planRank, type PlanId } from './plans';
 import { applySubscription } from './service';
 
 /**
@@ -23,11 +23,6 @@ export type SwitchOutcome =
   | { kind: 'released_schedule'; plan: PlanId; message: string }
   | { kind: 'already_on_plan'; plan: PlanId }
   | { kind: 'blocked'; error: string };
-
-/** Position in PLANS is the plan order: later = more expensive. */
-function planRank(id: PlanId): number {
-  return PLANS.findIndex((p) => p.id === id);
-}
 
 function formatUnixDate(unix: number | null | undefined): string | null {
   if (typeof unix !== 'number') return null;

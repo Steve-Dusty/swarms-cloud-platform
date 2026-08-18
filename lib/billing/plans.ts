@@ -57,6 +57,11 @@ export function getPlan(id: string | null | undefined): PlanMeta | undefined {
   return PLANS.find((p) => p.id === id);
 }
 
+/** Position in PLANS is the plan order: later = more expensive. */
+export function planRank(id: PlanId): number {
+  return PLANS.findIndex((p) => p.id === id);
+}
+
 export function isPlanId(value: unknown): value is PlanId {
   return value === 'pro' || value === 'premium';
 }
